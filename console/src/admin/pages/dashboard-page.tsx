@@ -1,3 +1,4 @@
+import { campaignFunds } from "@shared/reward";
 import { Link } from "@shared/navigation";
 import { useRouter } from "@shared/navigation";
 import { useEffect, useState } from "react";
@@ -203,7 +204,7 @@ export default function AdminDashboard() {
                       {c.title}
                     </div>
                     <div className="truncate text-xs text-[var(--color-text-muted)]">
-                      {formatTugrik(c.totalBudget)} төсөв
+                      {campaignFunds(c).total} төсөв
                     </div>
                   </div>
                 </div>

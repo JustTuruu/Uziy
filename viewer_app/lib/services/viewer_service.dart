@@ -9,6 +9,7 @@ import '../models/statistics_consent.dart';
 import '../models/survey_question.dart';
 import '../models/user.dart';
 import '../models/view_history_item.dart';
+import '../models/voucher.dart';
 import 'api_error.dart';
 import 'api_service.dart';
 import 'campaign_events.dart';
@@ -122,6 +123,22 @@ class ViewerService {
     }
   }
 
+  /// GET /viewer/vouchers — every voucher the viewer was given, newest
+  /// first.
+  Future<List<Voucher>> vouchers() async {
+    const fallback = 'Тасалбар ачаалж чадсангүй';
+    try {
+      final r = await _dio.get<dynamic>('/viewer/vouchers');
+      _check(r, fallback);
+      return (r.data as List<dynamic>)
+          .cast<Map<String, dynamic>>()
+          .map(Voucher.fromJson)
+          .toList();
+    } on DioException catch (e) {
+      throw _map(e, fallback);
+    }
+  }
+
   /// GET /viewer/campaigns/{id}/questions
   Future<List<SurveyQuestion>> questions(int campaignId) async {
     try {
@@ -180,10 +197,7 @@ class ViewerService {
         data: body,
       );
       _check(r, 'Илгээхэд алдаа гарлаа');
-      final result = RewardResult(
-        rewardPaid: (r.data!['rewardPaid'] as num).toDouble(),
-        newBalance: (r.data!['newBalance'] as num).toDouble(),
-      );
+      final result = RewardResult.fromJson(r.data!);
       CampaignEvents.instance.publishCompleted(
         CampaignCompleted(campaignId, newBalance: result.newBalance),
       );
@@ -337,8 +351,26 @@ class ViewerService {
       );
 }
 
+/// What finishing a survey gave (backend `RewardResult`).
 class RewardResult {
   final double rewardPaid;
   final double newBalance;
-  const RewardResult({required this.rewardPaid, required this.newBalance});
+
+  /// The voucher that came with it; null when the campaign gives none.
+  final Voucher? voucher;
+
+  const RewardResult({
+    required this.rewardPaid,
+    required this.newBalance,
+    this.voucher,
+  });
+
+  factory RewardResult.fromJson(Map<String, dynamic> json) {
+    final voucher = json['voucher'] as Map<String, dynamic>?;
+    return RewardResult(
+      rewardPaid: (json['rewardPaid'] as num).toDouble(),
+      newBalance: (json['newBalance'] as num).toDouble(),
+      voucher: voucher == null ? null : Voucher.fromJson(voucher),
+    );
+  }
 }

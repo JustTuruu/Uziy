@@ -7,7 +7,9 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.time.LocalDate;
 import java.util.List;
+import mn.uziy.backend.domain.RewardKind;
 import mn.uziy.backend.domain.TargetGender;
 import org.jspecify.annotations.Nullable;
 
@@ -23,6 +25,8 @@ import org.jspecify.annotations.Nullable;
  * @param hasVideo      set false for survey-only campaigns (videoUrl + durationSeconds ignored)
  * @param totalBudget   B, whole ₮. Nullable so a missing value gets the Mongolian pricing message
  * @param rewardPerUser R, whole ₮
+ * @param rewardKind    MONEY when absent. VOUCHER carries no money: only {@code targetViewers} (= vouchers) is sent
+ * @param voucher       the offer; required exactly when the kind gives a voucher ({@link VoucherOfferRule})
  */
 @JsonIgnoreProperties(ignoreUnknown = true)
 public record CreateCampaignReq(
@@ -37,7 +41,9 @@ public record CreateCampaignReq(
         @Nullable Double totalBudget,
         @Nullable Integer targetViewers,
         @Nullable Double rewardPerUser,
-        @Size(max = MAX_QUESTIONS, message = TOO_MANY_QUESTIONS) @Valid List<NewQuestion> questions) {
+        @Size(max = MAX_QUESTIONS, message = TOO_MANY_QUESTIONS) @Valid List<NewQuestion> questions,
+        RewardKind rewardKind,
+        @Nullable @Valid NewVoucher voucher) {
 
     // These mirror the column sizes (and sane survey sizes), so an over-long value is a clear 400 and not a
     // database error.
@@ -48,6 +54,8 @@ public record CreateCampaignReq(
     public static final int MAX_PROMPT = 1_000;
     public static final int MAX_OPTIONS = 20;
     public static final int MAX_OPTION_LENGTH = 200;
+    public static final int MAX_VOUCHER_TITLE = 80;
+    public static final int MAX_VOUCHER_TERMS = 300;
 
     public CreateCampaignReq {
         videoUrl = videoUrl == null ? "" : videoUrl;
@@ -58,12 +66,39 @@ public record CreateCampaignReq(
         maxAge = maxAge == null ? 100 : maxAge;
         targetCity = targetCity == null ? "ALL" : targetCity;
         questions = questions == null ? List.of() : List.copyOf(questions);
+        rewardKind = rewardKind == null ? RewardKind.MONEY : rewardKind;
+    }
+
+    /** A campaign that rewards with money only. */
+    public CreateCampaignReq(String title, @Nullable String videoUrl, @Nullable Boolean hasVideo,
+                             @Nullable Integer durationSeconds, @Nullable TargetGender targetGender,
+                             @Nullable Integer minAge, @Nullable Integer maxAge, @Nullable String targetCity,
+                             @Nullable Double totalBudget, @Nullable Integer targetViewers,
+                             @Nullable Double rewardPerUser, @Nullable List<NewQuestion> questions) {
+        this(title, videoUrl, hasVideo, durationSeconds, targetGender, minAge, maxAge, targetCity, totalBudget,
+                targetViewers, rewardPerUser, questions, RewardKind.MONEY, null);
     }
 
     /** A request with only the required title and defaults everywhere else. */
     public static CreateCampaignReq of(String title) {
         return new CreateCampaignReq(title, null, null, null, null, null, null, null,
                 null, null, null, null);
+    }
+
+    /**
+     * @param title      what the holder gets ("1 кофе үнэгүй")
+     * @param terms      where and how it is used; optional
+     * @param validUntil the last day it can be used
+     */
+    public record NewVoucher(
+            @NotBlank(message = VOUCHER_TITLE_REQUIRED) @Size(max = MAX_VOUCHER_TITLE, message = VOUCHER_TITLE_TOO_LONG) String title,
+            @Nullable @Size(max = MAX_VOUCHER_TERMS, message = VOUCHER_TERMS_TOO_LONG) String terms,
+            @NotNull(message = VOUCHER_DATE_REQUIRED) LocalDate validUntil) {
+
+        public NewVoucher {
+            title = title == null ? null : title.strip();
+            terms = terms == null || terms.isBlank() ? null : terms.strip();
+        }
     }
 
     /**

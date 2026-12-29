@@ -43,6 +43,9 @@ abstract final class AppIcons {
   static const IconData moneyIn = LucideIcons.arrowDownLeft;
   static const IconData moneyOut = LucideIcons.arrowUpRight;
 
+  // Vouchers
+  static const IconData voucher = LucideIcons.ticket;
+
   // How it works
   static const IconData answer = LucideIcons.listChecks;
   static const IconData feedAll = LucideIcons.layoutGrid;

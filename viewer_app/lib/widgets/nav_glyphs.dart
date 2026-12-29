@@ -28,12 +28,6 @@ class NavGlyph extends StatelessWidget {
   final bool filled;
   final double size;
 
-  /// Nav-bar glyph builders (see `AppNavItem.glyphBuilder`).
-  static Widget home(Color color, bool selected) =>
-      NavGlyph(kind: NavGlyphKind.home, color: color, filled: selected);
-  static Widget wallet(Color color, bool selected) =>
-      NavGlyph(kind: NavGlyphKind.wallet, color: color, filled: selected);
-
   @override
   Widget build(BuildContext context) {
     return SizedBox.square(

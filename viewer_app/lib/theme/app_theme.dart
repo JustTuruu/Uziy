@@ -125,11 +125,11 @@ class AppTheme {
       brightness: (isDark ? Brightness.dark : Brightness.light),
       primary: colors.primary,
       onPrimary: colors.onPrimary,
-      primaryContainer: isDark ? const Color(0xFF24352B) : _brandContainer,
+      primaryContainer: isDark ? const Color(0xFF17302A) : _brandContainer,
       onPrimaryContainer: colors.primary,
       secondary: colors.accent,
       onSecondary: colors.onPrimary,
-      secondaryContainer: isDark ? const Color(0xFF24352B) : _brandContainer,
+      secondaryContainer: isDark ? const Color(0xFF17302A) : _brandContainer,
       onSecondaryContainer: colors.primary,
       tertiary: colors.violet,
       onTertiary: colors.onPrimary,
@@ -197,11 +197,11 @@ class AppTheme {
       backgroundColor: WidgetStateProperty.resolveWith((s) =>
           s.contains(WidgetState.disabled)
               ? colors.surfaceElevated
-              : colors.primary),
+              : colors.actionFill),
       foregroundColor: WidgetStateProperty.resolveWith((s) =>
           s.contains(WidgetState.disabled)
               ? colors.textSecondary
-              : colors.onPrimary),
+              : colors.onActionFill),
       overlayColor: WidgetStateProperty.resolveWith((s) =>
           s.contains(WidgetState.pressed)
               ? Colors.black.withValues(alpha: 0.08)
@@ -386,13 +386,13 @@ class AppTheme {
                 ? colors.textTertiary
                 : Colors.transparent;
           }
-          if (s.contains(WidgetState.selected)) return colors.primary;
+          if (s.contains(WidgetState.selected)) return colors.actionFill;
           return Colors.transparent;
         }),
-        checkColor: WidgetStatePropertyAll(colors.onPrimary),
+        checkColor: WidgetStatePropertyAll(colors.onActionFill),
         side: WidgetStateBorderSide.resolveWith((s) =>
             s.contains(WidgetState.selected)
-                ? BorderSide(color: colors.primary, width: 1.5)
+                ? BorderSide(color: colors.actionFill, width: 1.5)
                 : BorderSide(color: colors.textSecondary, width: 1.5)),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
       ),
@@ -405,11 +405,11 @@ class AppTheme {
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((s) =>
             s.contains(WidgetState.selected)
-                ? colors.onPrimary
+                ? colors.onActionFill
                 : colors.textSecondary),
         trackColor: WidgetStateProperty.resolveWith((s) =>
             s.contains(WidgetState.selected)
-                ? colors.primary
+                ? colors.actionFill
                 : colors.surfaceElevated),
         trackOutlineColor: WidgetStateProperty.resolveWith((s) =>
             s.contains(WidgetState.selected)
@@ -456,7 +456,7 @@ class AppTheme {
         dividerColor: colors.divider,
         subHeaderForegroundColor: colors.textSecondary,
         dayForegroundColor: WidgetStateProperty.resolveWith((s) {
-          if (s.contains(WidgetState.selected)) return colors.onPrimary;
+          if (s.contains(WidgetState.selected)) return colors.onActionFill;
           if (s.contains(WidgetState.disabled)) {
             return colors.textTertiary.withValues(alpha: 0.5);
           }
@@ -464,23 +464,23 @@ class AppTheme {
         }),
         dayBackgroundColor: WidgetStateProperty.resolveWith((s) =>
             s.contains(WidgetState.selected)
-                ? colors.primary
+                ? colors.actionFill
                 : Colors.transparent),
         dayOverlayColor: WidgetStatePropertyAll(
           colors.primary.withValues(alpha: 0.12),
         ),
         todayForegroundColor: WidgetStateProperty.resolveWith((s) =>
             s.contains(WidgetState.selected)
-                ? colors.onPrimary
+                ? colors.onActionFill
                 : colors.primary),
         todayBackgroundColor: WidgetStateProperty.resolveWith((s) =>
             s.contains(WidgetState.selected)
-                ? colors.primary
+                ? colors.actionFill
                 : Colors.transparent),
         todayBorder: BorderSide(color: colors.primary),
         yearStyle: textStyles.label,
         yearForegroundColor: WidgetStateProperty.resolveWith((s) {
-          if (s.contains(WidgetState.selected)) return colors.onPrimary;
+          if (s.contains(WidgetState.selected)) return colors.onActionFill;
           if (s.contains(WidgetState.disabled)) {
             return colors.textTertiary.withValues(alpha: 0.5);
           }
@@ -488,7 +488,7 @@ class AppTheme {
         }),
         yearBackgroundColor: WidgetStateProperty.resolveWith((s) =>
             s.contains(WidgetState.selected)
-                ? colors.primary
+                ? colors.actionFill
                 : Colors.transparent),
         yearOverlayColor: WidgetStatePropertyAll(
           colors.primary.withValues(alpha: 0.12),
@@ -576,8 +576,8 @@ class AppTheme {
         textColor: colors.onPrimary,
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: colors.primary,
-        foregroundColor: colors.onPrimary,
+        backgroundColor: colors.actionFill,
+        foregroundColor: colors.onActionFill,
         elevation: 0,
         focusElevation: 0,
         hoverElevation: 0,
@@ -609,16 +609,16 @@ class AppTheme {
           textStyle: WidgetStatePropertyAll(textStyles.label),
           backgroundColor: WidgetStateProperty.resolveWith((s) =>
               s.contains(WidgetState.selected)
-                  ? colors.primary
+                  ? colors.actionFill
                   : colors.surface),
           foregroundColor: WidgetStateProperty.resolveWith((s) {
             if (s.contains(WidgetState.disabled)) return colors.textTertiary;
-            if (s.contains(WidgetState.selected)) return colors.onPrimary;
+            if (s.contains(WidgetState.selected)) return colors.onActionFill;
             return colors.textPrimary;
           }),
           iconColor: WidgetStateProperty.resolveWith((s) =>
               s.contains(WidgetState.selected)
-                  ? colors.onPrimary
+                  ? colors.onActionFill
                   : colors.textSecondary),
           side: WidgetStatePropertyAll(
             BorderSide(color: colors.borderStrong),

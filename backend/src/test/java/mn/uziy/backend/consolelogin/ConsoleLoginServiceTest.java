@@ -58,7 +58,7 @@ class ConsoleLoginServiceTest {
     private static AppProperties props(boolean phoneCheck) {
         return new AppProperties(
                 new AppProperties.Jwt("a".repeat(64), 1), new AppProperties.Cors(List.of()),
-                new AppProperties.Payments(false), new AppProperties.Push(false, ""),
+                new AppProperties.Push(false, ""),
                 new AppProperties.ConsoleLogin(phoneCheck));
     }
 

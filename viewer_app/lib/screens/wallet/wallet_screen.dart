@@ -6,18 +6,20 @@ import 'package:go_router/go_router.dart';
 import '../../models/payout_request.dart';
 import '../../models/user.dart';
 import '../../models/view_history_item.dart';
+import '../../models/voucher.dart';
 import '../../routes/app_router.dart';
 import '../../services/auth_service.dart';
 import '../../services/auto_refresher.dart';
 import '../../services/viewer_service.dart';
 import '../../widgets/ui.dart';
 import 'add_name_sheet.dart';
+import 'voucher_widgets.dart';
 import 'wallet_logic.dart';
 import 'wallet_widgets.dart';
 
 /// Wallet tab: balance card, payout action (+ progress toward the
-/// [kPayoutMinimum]) and the wallet history (rewards in, payouts out, each payout
-/// with its status) right on the page.
+/// [kPayoutMinimum]), the vouchers (when there are any) and the wallet history
+/// (rewards in, payouts out, each payout with its status) right on the page.
 ///
 /// Stays fresh on its own: reloads when the app returns to the foreground,
 /// after the payout form closes and — while a request waits for the admin —
@@ -37,6 +39,7 @@ class _WalletScreenState extends State<WalletScreen> {
   AppUser? _me;
   List<PayoutRequest>? _payouts;
   List<ViewHistoryItem>? _rewards;
+  List<Voucher>? _vouchers;
   String? _error;
   late final AutoRefresher _refresher = AutoRefresher(onRefresh: _load);
 
@@ -62,16 +65,19 @@ class _WalletScreenState extends State<WalletScreen> {
         ViewerService.instance.me(),
         _secondary(ViewerService.instance.myPayouts),
         _secondary(ViewerService.instance.history),
+        _secondary(ViewerService.instance.vouchers),
       ]);
       if (!mounted) return;
       final me = results[0] as AppUser;
       final payouts = results[1] as List<PayoutRequest>?;
       final rewards = results[2] as List<ViewHistoryItem>?;
+      final vouchers = results[3] as List<Voucher>?;
       _announceDecisions(payouts);
       setState(() {
         _me = me;
         if (payouts != null) _payouts = payouts;
         if (rewards != null) _rewards = rewards;
+        if (vouchers != null) _vouchers = vouchers;
         _error = null;
       });
       _refresher.polling = hasPendingPayout(_payouts ?? const []);
@@ -90,7 +96,7 @@ class _WalletScreenState extends State<WalletScreen> {
     }
   }
 
-  /// The history lists are secondary: if one fails, keep what was shown
+  /// The lists are secondary: if one fails, keep what was shown
   /// last and still show the balance.
   Future<T?> _secondary<T>(Future<T> Function() load) async {
     try {
@@ -138,6 +144,13 @@ class _WalletScreenState extends State<WalletScreen> {
       ScaffoldMessenger.maybeOf(context)
           ?.showSnackBar(const SnackBar(content: Text(kAddNameSaved)));
     }
+  }
+
+  /// The shop may use the voucher up while it is on screen, so the list is
+  /// read again once the ticket is closed.
+  Future<void> _openVoucher(Voucher voucher) async {
+    await showVoucherSheet(context, voucher);
+    if (mounted) await _refresher.refresh();
   }
 
   /// Retry from the error banner: clear the error (so the skeleton shows
@@ -188,10 +201,21 @@ class _WalletScreenState extends State<WalletScreen> {
                     ],
                     if (loading) const WalletCardSkeleton(),
                     if (me != null) ..._balanceSection(me),
-                    if (me != null) ...[
+                    if (_vouchers case final vouchers?
+                        when me != null && vouchers.isNotEmpty) ...[
                       const SizedBox(height: AppSpacing.xxxl),
                       FadeSlideIn(
                         index: 3,
+                        child: VoucherSection(
+                          vouchers: vouchers,
+                          onOpen: _openVoucher,
+                        ),
+                      ),
+                    ],
+                    if (me != null) ...[
+                      const SizedBox(height: AppSpacing.xxxl),
+                      FadeSlideIn(
+                        index: 4,
                         child: WalletHistorySection(
                           rewards: _rewards ?? const [],
                           payouts: _payouts ?? const [],

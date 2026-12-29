@@ -1,4 +1,6 @@
-/// Mirrors the backend's `FeedItemDto` (ViewerController.kt). `hasVideo`
+import 'reward.dart';
+
+/// Mirrors the backend's `FeedItemDto`. `hasVideo`
 /// distinguishes plain-video campaigns from survey-only ones — the viewer
 /// app skips the video player and jumps straight to the survey for the
 /// latter.
@@ -13,6 +15,11 @@ class Campaign {
   final bool hasVideo;
   final double rewardPerUser;
 
+  /// The voucher this campaign also (or only) gives; null when it gives none.
+  final String? voucherTitle;
+
+  Reward get reward => Reward(rewardPerUser, voucherTitle: voucherTitle);
+
   const Campaign({
     required this.id,
     required this.companyName,
@@ -22,6 +29,7 @@ class Campaign {
     required this.durationSeconds,
     required this.rewardPerUser,
     this.hasVideo = true,
+    this.voucherTitle,
   });
 
   factory Campaign.fromJson(Map<String, dynamic> json, {String? mediaBaseUrl}) {
@@ -40,6 +48,7 @@ class Campaign {
       // Backend may not send hasVideo (older /viewer/feed shape) — default to
       // true (video campaign) unless explicitly false.
       hasVideo: json['hasVideo'] as bool? ?? true,
+      voucherTitle: Reward.voucherTitleFrom(json['voucherTitle']),
     );
   }
 

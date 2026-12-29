@@ -26,6 +26,11 @@ import 'guest_gate_sheet.dart';
 /// coming back to the app reloads too. Home stays alive under the video and
 /// survey screens, so without this the finished card would linger.
 ///
+/// The cards pile up while scrolling ([SliverCardStack], owner 2026-12-29):
+/// the next card settles over the previous one, whose top edge stays in
+/// sight, and the filter stays pinned above them. A plain list takes over
+/// when the pile would not help; see [_stacksCards].
+///
 /// Tab-screen layout contract: this is a body inside the shell's Scaffold
 /// (which uses `extendBody: true` and a floating nav bar), so it uses
 /// `SafeArea(bottom: false)` and ends its scroll content with
@@ -46,6 +51,13 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
   /// Fixed for this screen's life (signing in leaves it for a fresh one).
   final bool _guest = !AuthService.instance.isSignedIn;
   FeedFilter _filter = FeedFilter.all;
+
+  final CardStackAnchor _stack = CardStackAnchor();
+
+  /// Space between the filter and the first card: the covered cards' edges
+  /// show in it, a little below the chips.
+  static const double _stackTopGap = CardStackRules.edgeRoom + AppSpacing.sm;
+  static const double _cardGap = AppSpacing.lg;
 
   /// True while a button-triggered reload (retry / 'Шинэчлэх') is running.
   bool _reloading = false;
@@ -170,7 +182,39 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
     context.push(authLocation(route, next: next));
   }
 
-  void _onFilterChanged(FeedFilter f) => setState(() => _filter = f);
+  /// [context] is inside the feed's scroll view. A new filter is a new
+  /// pile, so it starts from its first card.
+  void _onFilterChanged(BuildContext context, FeedFilter f) {
+    final position = Scrollable.of(context).position;
+    if (_stack.count > 0 && position.pixels > _stack.start) {
+      position.jumpTo(_stack.start);
+    }
+    setState(() => _filter = f);
+  }
+
+  /// Opens the top card; a tap on the visible edge of a covered one brings
+  /// that card back instead.
+  void _onStackedCardTap(BuildContext context, int index, Campaign c) {
+    final position = Scrollable.of(context).position;
+    if (!_stack.isCovered(index, position.pixels)) return _openCampaign(c);
+    position.animateTo(
+      _stack.offsetOf(index),
+      duration: AppDurations.medium,
+      curve: AppMotion.standard,
+    );
+  }
+
+  /// Whether the cards pile up. Not for a single card, not for viewers who
+  /// asked for less motion or use a screen reader, and not where a whole
+  /// card has no room under the filter (landscape, very large text).
+  static bool _stacksCards(BuildContext context,
+          {required int cards,
+          required double tail,
+          required double bottomPad}) =>
+      cards > 1 &&
+      !AppMotion.reduced(context) &&
+      !MediaQuery.accessibleNavigationOf(context) &&
+      tail >= bottomPad;
 
   @override
   Widget build(BuildContext context) {
@@ -196,12 +240,31 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
             EdgeInsets pad({double top = 0}) =>
                 EdgeInsets.fromLTRB(gutter, top, gutter, 0);
 
+            final pinned = _stackTopGap +
+                (showFilter ? AppSpacing.md + FeedFilterBar.height : 0);
+            final itemExtent = visible.isEmpty
+                ? 0.0
+                : _cardGap +
+                    CampaignCard.stackHeightFor(
+                        context, visible, constraints.maxWidth - 2 * gutter);
+            final tail = CardStackRules.tailExtent(
+              viewport: constraints.maxHeight,
+              pinned: pinned,
+              itemExtent: itemExtent,
+            );
+            final stacked = _stacksCards(context,
+                cards: visible.length, tail: tail, bottomPad: bottomPad);
+            if (!stacked) _stack.clear();
+
             return RefreshIndicator(
               onRefresh: _refresher.refresh,
               color: context.colors.primary,
               backgroundColor: context.colors.surfaceElevated,
               child: CustomScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
+                physics: CardStackPhysics(
+                  anchor: _stack,
+                  parent: const AlwaysScrollableScrollPhysics(),
+                ),
                 slivers: [
                   SliverPadding(
                     key: const ValueKey('feed-header'),
@@ -306,49 +369,31 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                         ),
                       ),
                     ),
-                    if (showFilter)
-                      SliverPadding(
-                        key: const ValueKey('feed-filter'),
-                        padding: pad(top: AppSpacing.md),
-                        sliver: SliverToBoxAdapter(
-                          child: FadeSlideIn(
-                            index: 1,
-                            child: FeedFilterBar(
-                              value: filter,
-                              onChanged: _onFilterChanged,
-                            ),
-                          ),
-                        ),
+                    if (stacked)
+                      ..._stackSlivers(
+                        context,
+                        visible: visible,
+                        filter: filter,
+                        showFilter: showFilter,
+                        gutter: gutter,
+                        pinned: pinned,
+                        itemExtent: itemExtent,
+                      )
+                    else
+                      ..._listSlivers(
+                        visible: visible,
+                        filter: filter,
+                        showFilter: showFilter,
+                        pad: pad,
                       ),
-                    SliverPadding(
-                      key: const ValueKey('feed-list'),
-                      padding: pad(top: AppSpacing.lg),
-                      // Keyed by filter: switching tabs remounts the list so
-                      // the cards cascade in again.
-                      sliver: SliverList.separated(
-                        key: ValueKey('feed-list-${filter.name}'),
-                        itemCount: visible.length,
-                        separatorBuilder: (_, __) =>
-                            const SizedBox(height: AppSpacing.lg),
-                        itemBuilder: (context, i) {
-                          final c = visible[i];
-                          return FadeSlideIn(
-                            key: ValueKey('campaign-${c.id}'),
-                            index: i + 2,
-                            child: CampaignCard(
-                              campaign: c,
-                              onTap: () => _openCampaign(c),
-                            ),
-                          );
-                        },
-                      ),
-                    ),
                   ],
 
                   if (feed != null ? feed.isNotEmpty : error == null)
                     SliverToBoxAdapter(
                       key: const ValueKey('feed-bottom'),
-                      child: SizedBox(height: bottomPad),
+                      child: stacked
+                          ? _StackTail(height: tail, bottomPad: bottomPad)
+                          : SizedBox(height: bottomPad),
                     ),
                 ],
               ),
@@ -356,6 +401,149 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
           },
         ),
       ),
+    );
+  }
+
+  Widget _filterBar(FeedFilter filter) => FadeSlideIn(
+        index: 1,
+        child: Builder(
+          builder: (context) => FeedFilterBar(
+            value: filter,
+            onChanged: (f) => _onFilterChanged(context, f),
+          ),
+        ),
+      );
+
+  /// The pinned filter (or just its spacing) and the pile under it. The
+  /// header needs no fill: nothing but the covered edges passes behind it.
+  List<Widget> _stackSlivers(
+    BuildContext context, {
+    required List<Campaign> visible,
+    required FeedFilter filter,
+    required bool showFilter,
+    required double gutter,
+    required double pinned,
+    required double itemExtent,
+  }) {
+    final colors = context.colors;
+    return [
+      PinnedHeaderSliver(
+        key: const ValueKey('feed-filter-pinned'),
+        child: SizedBox(
+          height: pinned,
+          child: showFilter
+              ? Padding(
+                  padding: EdgeInsets.fromLTRB(
+                      gutter, AppSpacing.md, gutter, _stackTopGap),
+                  child: _filterBar(filter),
+                )
+              : null,
+        ),
+      ),
+      SliverPadding(
+        key: const ValueKey('feed-stack'),
+        padding: EdgeInsets.symmetric(horizontal: gutter),
+        // Keyed by filter: switching tabs remounts the pile so the cards
+        // cascade in again.
+        sliver: SliverCardStack(
+          key: ValueKey('feed-stack-${filter.name}'),
+          anchor: _stack,
+          itemExtent: itemExtent,
+          gap: _cardGap,
+          pinnedExtent: pinned,
+          radius: CampaignCard.radius,
+          shade: colors.isDark ? colors.background : colors.textPrimary,
+          delegate: SliverChildBuilderDelegate(
+            (context, i) {
+              final c = visible[i];
+              return Padding(
+                key: ValueKey('campaign-${c.id}'),
+                padding: const EdgeInsets.only(bottom: _cardGap),
+                child: FadeSlideIn(
+                  index: i + 2,
+                  child: CampaignCard(
+                    campaign: c,
+                    fillHeight: true,
+                    onTap: () => _onStackedCardTap(context, i, c),
+                  ),
+                ),
+              );
+            },
+            childCount: visible.length,
+          ),
+        ),
+      ),
+    ];
+  }
+
+  /// The plain feed: filter and cards scroll together.
+  List<Widget> _listSlivers({
+    required List<Campaign> visible,
+    required FeedFilter filter,
+    required bool showFilter,
+    required EdgeInsets Function({double top}) pad,
+  }) =>
+      [
+        if (showFilter)
+          SliverPadding(
+            key: const ValueKey('feed-filter'),
+            padding: pad(top: AppSpacing.md),
+            sliver: SliverToBoxAdapter(child: _filterBar(filter)),
+          ),
+        SliverPadding(
+          key: const ValueKey('feed-list'),
+          padding: pad(top: AppSpacing.lg),
+          // Keyed by filter, like the pile.
+          sliver: SliverList.separated(
+            key: ValueKey('feed-list-${filter.name}'),
+            itemCount: visible.length,
+            separatorBuilder: (_, __) => const SizedBox(height: _cardGap),
+            itemBuilder: (context, i) {
+              final c = visible[i];
+              return FadeSlideIn(
+                key: ValueKey('campaign-${c.id}'),
+                index: i + 2,
+                child: CampaignCard(
+                  campaign: c,
+                  onTap: () => _openCampaign(c),
+                ),
+              );
+            },
+          ),
+        ),
+      ];
+}
+
+/// Scroll room under the last card of the pile, with a line saying that it
+/// is the last one when there is space for it above the tab bar.
+class _StackTail extends StatelessWidget {
+  const _StackTail({required this.height, required this.bottomPad});
+
+  final double height;
+  final double bottomPad;
+
+  /// Room (at 1.0x text) the line needs.
+  static const double _noteRoom = 56;
+
+  @override
+  Widget build(BuildContext context) {
+    final room = height - bottomPad;
+    final fits = room >= MediaQuery.textScalerOf(context).scale(_noteRoom);
+    return SizedBox(
+      height: height,
+      child: fits
+          ? Padding(
+              padding: const EdgeInsets.fromLTRB(AppLayout.screenPadding,
+                  AppSpacing.sm, AppLayout.screenPadding, 0),
+              child: Text(
+                kFeedEndNote,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: context.textStyles.caption,
+              ),
+            )
+          : null,
     );
   }
 }

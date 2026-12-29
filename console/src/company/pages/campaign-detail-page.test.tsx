@@ -10,6 +10,7 @@ import {
   type Campaign,
 } from "@company/lib/api";
 import { MAX_DAYS } from "@company/lib/analytics";
+import { WAITING_FOR_APPROVAL } from "@company/lib/campaign-status";
 import CampaignDetailPage from "./campaign-detail-page";
 
 const router = { replace: vi.fn(), push: vi.fn(), refresh: vi.fn() };
@@ -37,10 +38,11 @@ function campaign(over: Partial<Campaign> = {}): Campaign {
     rewardPerUser: 700,
     targetViewers: 1_000,
     commissionPercent: 30,
-    paidAt: null,
     status: "ACTIVE",
     createdAt: "2026-09-28T10:00:00Z",
     thumbnailUrl: null,
+    rewardKind: "MONEY",
+    voucher: null,
     ...over,
   };
 }
@@ -111,46 +113,13 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe("Company campaign detail", () => {
-  it("shows the payment card for an unpaid campaign and no status controls", async () => {
-    vi.spyOn(companyApi, "get").mockResolvedValue(campaign({ status: "AWAITING_PAYMENT" }));
+  it("a campaign waiting for approval says so, asks for no payment and cannot be activated", async () => {
+    vi.spyOn(companyApi, "get").mockResolvedValue(campaign({ status: "PENDING" }));
     render(<CampaignDetailPage />);
-    expect(await screen.findByRole("button", { name: "Төлөх" })).toBeInTheDocument();
-    expect(screen.getAllByText("Төлбөр хүлээгдэж буй").length).toBeGreaterThan(0);
-    expect(screen.queryByRole("button", { name: /Түр зогсоох/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Үргэлжлүүлэх/ })).not.toBeInTheDocument();
-  });
-
-  it("after paying, flips to PENDING and keeps the success message", async () => {
-    vi.spyOn(companyApi, "get").mockResolvedValue(campaign({ status: "AWAITING_PAYMENT" }));
-    vi.spyOn(companyApi, "pay").mockResolvedValue({
-      campaign: campaign({ status: "PENDING", paidAt: "2026-09-28T10:05:00Z" }),
-      payment: {
-        id: 1,
-        campaignId: 42,
-        campaignTitle: "Шинэ 5G багц",
-        amount: 1_000_000,
-        provider: "SIMULATED",
-        status: "PAID",
-        reference: "UZ-20260928-42",
-        createdAt: "2026-09-28T10:05:00Z",
-        paidAt: "2026-09-28T10:05:00Z",
-      },
-    });
-    render(<CampaignDetailPage />);
-    await userEvent.click(await screen.findByRole("button", { name: "Төлөх" }));
-    expect(await screen.findByText("Төлбөр амжилттай төлөгдлөө")).toBeInTheDocument();
-    expect(screen.getByText("Хянагдаж буй")).toBeInTheDocument();
-  });
-
-  it("a PENDING (paid) campaign cannot be activated by the company", async () => {
-    vi.spyOn(companyApi, "get").mockResolvedValue(
-      campaign({ status: "PENDING", paidAt: "2026-09-28T10:05:00Z" }),
-    );
-    render(<CampaignDetailPage />);
-    expect(await screen.findByText(/Админ шалгаж баталгаажуулсны дараа/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Үргэлжлүүлэх/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Дуусгах/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Төлөх" })).not.toBeInTheDocument();
+    expect(await screen.findByText(WAITING_FOR_APPROVAL)).toBeInTheDocument();
+    for (const name of ["Төлөх", /Түр зогсоох/, /Үргэлжлүүлэх/, /Дуусгах/]) {
+      expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+    }
   });
 
   it("ACTIVE offers pause and complete", async () => {

@@ -2,26 +2,10 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "admin-panel",
+      "name": "console",
       "runtimeExecutable": "pnpm",
-      "runtimeArgs": [
-        "-C",
-        "admin_panel",
-        "dev"
-      ],
-      "port": 3001
-    },
-    {
-      "name": "company-panel-preview",
-      "runtimeExecutable": "pnpm",
-      "runtimeArgs": [
-        "-C",
-        "company_panel",
-        "dev",
-        "-p",
-        "3010"
-      ],
-      "port": 3010
+      "runtimeArgs": ["-C", "console", "dev"],
+      "port": 3000
     }
   ]
 }

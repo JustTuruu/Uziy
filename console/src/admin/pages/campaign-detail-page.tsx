@@ -23,8 +23,9 @@ import {
 } from "@uziy/ui";
 import { adminApi, ApiError, auth, type AdminCampaignDetail } from "@admin/lib/api";
 import { campaignInvoice } from "@admin/lib/billing";
+import { campaignFunds, paysMoney, rewardLabel } from "@shared/reward";
 import {
-  formatDate,
+  formatDay,
   formatNumber,
   formatTugrik,
   relativeTime,
@@ -112,10 +113,10 @@ export default function AdminCampaignDetailPage() {
     companyId,
     companyName,
     completedViews,
-    spentBudget,
   } = data;
   const unitLabel = c.hasVideo ? "үзэгч" : "хариулт";
   const invoice = campaignInvoice(c);
+  const funds = campaignFunds(c);
 
   return (
     <>
@@ -170,13 +171,13 @@ export default function AdminCampaignDetailPage() {
         />
         <StatCard
           label="Зарцуулсан"
-          value={formatTugrik(spentBudget)}
-          hint={`/ ${formatTugrik(c.totalBudget)}`}
+          value={funds.spent}
+          hint={`/ ${funds.total}`}
         />
-        <StatCard label="Үлдэгдэл" value={formatTugrik(c.remainingBudget)} />
+        <StatCard label="Үлдэгдэл" value={funds.left} />
         <StatCard
           label="Урамшуулал"
-          value={formatTugrik(c.rewardPerUser)}
+          value={rewardLabel(c)}
           hint={`Нэг ${unitLabel}`}
         />
       </div>
@@ -219,27 +220,28 @@ export default function AdminCampaignDetailPage() {
               }
             />
             <KV k="Урт" v={c.hasVideo ? `${c.durationSeconds} сек` : "—"} />
-            <KV k="Нийт төсөв" v={formatTugrik(c.totalBudget)} />
+            <KV k="Нийт төсөв" v={funds.total} />
             <KV k="Хүрэх үзэгч" v={formatNumber(invoice.targetViewers)} />
-            <KV k={`Үнэ / ${unitLabel}`} v={formatTugrik(c.costPerView)} />
-            <KV
-              k="Платформын шимтгэл"
-              v={
-                c.commissionPercent === null
-                  ? formatTugrik(invoice.commissionTotal)
-                  : `${c.commissionPercent}% · ${formatTugrik(invoice.commissionTotal)}`
-              }
-            />
-            <KV
-              k="Төлсөн огноо"
-              v={
-                c.paidAt
-                  ? formatDate(c.paidAt)
-                  : c.status === "AWAITING_PAYMENT"
-                    ? "Төлөгдөөгүй"
-                    : "—"
-              }
-            />
+            {c.voucher && (
+              <>
+                <KV k="Тасалбар" v={c.voucher.title} />
+                {c.voucher.terms && <KV k="Тасалбарын нөхцөл" v={c.voucher.terms} />}
+                <KV k="Тасалбар хүчинтэй" v={`${formatDay(c.voucher.validUntil)} хүртэл`} />
+              </>
+            )}
+            {paysMoney(c.rewardKind) && (
+              <>
+                <KV k={`Үнэ / ${unitLabel}`} v={formatTugrik(c.costPerView)} />
+                <KV
+                  k="Платформын шимтгэл"
+                  v={
+                    c.commissionPercent === null
+                      ? formatTugrik(invoice.commissionTotal)
+                      : `${c.commissionPercent}% · ${formatTugrik(invoice.commissionTotal)}`
+                  }
+                />
+              </>
+            )}
             <KV k="Үүсгэсэн" v={relativeTime(c.createdAt)} />
           </CardBody>
         </Card>

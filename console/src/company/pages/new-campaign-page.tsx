@@ -21,8 +21,9 @@ import {
   pricingSettingsFor,
   type BudgetFieldsValue,
 } from "@company/components/campaign-budget-fields";
+import { VoucherOfferFields } from "@company/components/voucher-offer-fields";
 import { CampaignCoverCard } from "@company/components/campaign-cover-card";
-import { CampaignPaymentCard } from "@company/components/campaign-payment-card";
+import { CampaignSubmittedCard } from "@company/components/campaign-submitted-card";
 import {
   Button,
   Card,
@@ -50,6 +51,14 @@ import {
   quizError,
   takesOptions,
 } from "@company/lib/survey";
+import {
+  EMPTY_VOUCHER_FIELDS,
+  REWARD_KIND_OPTIONS,
+  voucherCountError,
+  voucherOfferError,
+  type VoucherFieldsValue,
+} from "@company/lib/voucher";
+import { paysMoney, type RewardKind } from "@shared/reward";
 import { ageRangeError } from "@company/lib/targeting";
 import {
   CAPITAL,
@@ -57,9 +66,10 @@ import {
   EVERYWHERE_LABEL,
   TARGET_CITY_OPTIONS,
 } from "@company/lib/regions";
-import { pricingErrorMessage, pricingRequestFields } from "@company/lib/pricing";
+import { pricingErrorMessage, pricingRequestFields, type PricingResult } from "@company/lib/pricing";
 import {
   cn,
+  formatDay,
   formatDuration,
   formatNumber,
   formatTugrik,
@@ -82,7 +92,7 @@ type Step =
   | "budget"
   | "survey"
   | "review"
-  | "payment";
+  | "submitted";
 
 interface SurveyQ {
   id: number;
@@ -179,8 +189,18 @@ export default function NewCampaignPage() {
     [budgetFields, platformSettings, kind],
   );
 
-  // Set once the campaign exists on the server (status AWAITING_PAYMENT);
-  // from then on the wizard only shows the payment step.
+  // What the viewer gets (owner, 2026-12-26): money, a voucher, or both. A voucher-only campaign has no budget at all,
+  // just how many vouchers there are.
+  const [rewardKind, setRewardKind] = useState<RewardKind>("MONEY");
+  const [voucher, setVoucher] = useState<VoucherFieldsValue>(EMPTY_VOUCHER_FIELDS);
+  const [voucherCountText, setVoucherCountText] = useState("100");
+  const withMoney = paysMoney(rewardKind);
+  const withVoucher = rewardKind !== "MONEY";
+  const voucherError =
+    (withVoucher ? voucherOfferError(voucher) : null) ?? (withMoney ? null : voucherCountError(voucherCountText));
+
+  // Set once the campaign exists on the server (status PENDING);
+  // from then on the wizard only shows the last step.
   const [created, setCreated] = useState<Campaign | null>(null);
 
   // Step: survey. Seed with one empty question so the user sees the form
@@ -210,7 +230,7 @@ export default function NewCampaignPage() {
   };
 
   // Video campaigns skip nothing. Survey-only skips the "video" step. The
-  // last step (payment) is only reachable by creating the campaign.
+  // last step (submitted) is only reachable by creating the campaign.
   const steps = useMemo<{ id: Step; label: string }[]>(
     () =>
       kind === "VIDEO"
@@ -218,29 +238,30 @@ export default function NewCampaignPage() {
             { id: "type", label: "Төрөл" },
             { id: "video", label: "Видео" },
             { id: "targeting", label: "Зорилтот" },
-            { id: "budget", label: "Төсөв" },
+            { id: "budget", label: "Урамшуулал" },
             { id: "survey", label: "Судалгаа" },
             { id: "review", label: "Хянах" },
-            { id: "payment", label: "Төлбөр" },
+            { id: "submitted", label: "Илгээсэн" },
           ]
         : [
             { id: "type", label: "Төрөл" },
             { id: "targeting", label: "Зорилтот" },
-            { id: "budget", label: "Төсөв" },
+            { id: "budget", label: "Урамшуулал" },
             { id: "survey", label: "Судалгаа" },
             { id: "review", label: "Хянах" },
-            { id: "payment", label: "Төлбөр" },
+            { id: "submitted", label: "Илгээсэн" },
           ],
     [kind],
   );
 
   const stepIndex = steps.findIndex((s) => s.id === step);
   const reviewIndex = steps.findIndex((s) => s.id === "review");
-  const canPrev = stepIndex > 0 && step !== "payment";
-  // "Дараах" never leads past review — only "Үүсгэх" opens the payment step.
+  const canPrev = stepIndex > 0 && step !== "submitted";
+  // "Дараах" never leads past review — only "Үүсгэх" opens the last step.
   const canNext = stepIndex < reviewIndex;
   // Settings loaded and the budget/viewers/reward combination is valid.
   const pricingOk = pricing !== null && pricing.error === null;
+  const rewardOk = (!withMoney || pricingOk) && voucherError === null;
 
   const goNext = () => {
     if (canNext) setStep(steps[stepIndex + 1].id);
@@ -260,7 +281,7 @@ export default function NewCampaignPage() {
       setSubmitError("Гарчиг заавал бөглөнө үү");
       return;
     }
-    if (!platformSettings || !pricing) {
+    if (withMoney && (!platformSettings || !pricing)) {
       setSubmitError("Шимтгэлийн тохиргоо ачаалагдаж дуусаагүй байна");
       return;
     }
@@ -283,10 +304,14 @@ export default function NewCampaignPage() {
       setSubmitError(ageError);
       return;
     }
-    if (pricing.error) {
+    if (withMoney && platformSettings && pricing?.error) {
       setSubmitError(
         pricingErrorMessage(pricing.error, platformSettings.minRewardPerViewer),
       );
+      return;
+    }
+    if (voucherError) {
+      setSubmitError(voucherError);
       return;
     }
     if (questions.length === 0) {
@@ -326,7 +351,7 @@ export default function NewCampaignPage() {
       // The server prices the campaign itself from the current commission
       // settings: we send the budget plus ONLY the field the company drove
       // (viewer count or per-viewer reward). The returned campaign — not
-      // this preview — is what the invoice shows.
+      // this preview — carries the agreed numbers.
       const campaign = await companyApi.create({
         title: title.trim(),
         hasVideo: kind === "VIDEO",
@@ -336,8 +361,7 @@ export default function NewCampaignPage() {
         minAge,
         maxAge,
         targetCity: city,
-        totalBudget: pricing.budget,
-        ...pricingRequestFields(pricing),
+        ...rewardRequestFields(rewardKind, pricing, voucher, voucherCountText),
         questions: questions.map((q) => ({
           prompt: q.prompt,
           type: q.type,
@@ -349,7 +373,7 @@ export default function NewCampaignPage() {
         })),
       });
       setCreated(campaign);
-      setStep("payment");
+      setStep("submitted");
     } catch (e) {
       if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {
         auth.clear();
@@ -369,8 +393,8 @@ export default function NewCampaignPage() {
       <PageHeader
         title="Шинэ судалгаа үүсгэх"
         description={
-          step === "payment"
-            ? "Судалгаа үүслээ. Төлбөрөө төлснөөр админы шалгалтад орно."
+          step === "submitted"
+            ? "Судалгаа үүслээ. Одоо нүүр зургаа нэмж болно."
             : kind === "VIDEO"
               ? "Видео байршуулж, зорилтот үзэгчээ тодорхойлно уу"
               : "Видеогүй судалгаа — хэрэглэгч видео үзэлгүй шууд хариулна"
@@ -550,10 +574,27 @@ export default function NewCampaignPage() {
           <Card>
             <CardHeader
               title="Төсөв ба урамшуулал"
-              description="Нийт төсвөө оруулаад хүрэх үзэгчийн тоо эсвэл нэг үзэгчид олгох урамшууллаа сонгоно уу. Данс цэнэглэх шаардлагагүй — судалгааны төлбөрийг хамгийн сүүлд төлнө."
+              description="Судалгаанд хариулсан хүнд юу өгөхөө сонгоно уу. Апп дотор төлбөр төлөхгүй — төлбөрийг Uziy-тэй тохирсны дагуу шилжүүлнэ."
             />
-            <CardBody>
-              {platformSettings ? (
+            <CardBody className="space-y-8">
+              <SegmentedControl
+                label="Урамшууллын төрөл"
+                value={rewardKind}
+                onChange={setRewardKind}
+                options={REWARD_KIND_OPTIONS}
+                className="w-full flex-col sm:flex-row [&>button]:flex-1"
+              />
+              {withVoucher && <VoucherOfferFields value={voucher} onChange={setVoucher} />}
+              {!withMoney ? (
+                <NumericInput
+                  label="Хэдэн тасалбар өгөх вэ"
+                  maxLength={7}
+                  value={voucherCountText}
+                  onValueChange={setVoucherCountText}
+                  hint="Нэг хүнд нэг тасалбар өгнө. Тасалбар дуусахад судалгаа үзэгчдэд харагдахаа болино."
+                  error={voucherCountError(voucherCountText) ?? undefined}
+                />
+              ) : platformSettings ? (
                 <CampaignBudgetFields
                   value={budgetFields}
                   onChange={setBudgetFields}
@@ -749,7 +790,7 @@ export default function NewCampaignPage() {
           <Card>
             <CardHeader
               title="Хянаж үүсгэх"
-              description="Үүсгэсний дараа төлбөрөө төлнө. Төлбөр төлөгдсөний дараа админ шалгаж баталгаажуулна."
+              description="Үүсгэсний дараа админы шалгалтад орно. Төлбөрийг апп дотор биш, Uziy-тэй тохирсны дагуу төлнө."
             />
             <CardBody className="space-y-4 text-sm">
               <ReviewRow
@@ -788,24 +829,40 @@ export default function NewCampaignPage() {
                 label="Судалгааны асуулт"
                 value={`${questions.length} ширхэг`}
               />
-              <ReviewRow
-                label="Нийт төсөв"
-                value={pricingOk ? formatTugrik(pricing.payable) : "—"}
-              />
-              <ReviewRow
-                label="Хүрэх үзэгч"
-                value={pricingOk ? formatNumber(pricing.targetViewers) : "—"}
-              />
-              <ReviewRow
-                label="Нэг үзэгчид олгох урамшуулал (ойролцоогоор)"
-                value={pricingOk ? formatTugrik(pricing.rewardPerViewer) : "—"}
-              />
-              <ReviewRow
-                label="Төлөх дүн"
-                value={pricingOk ? formatTugrik(pricing.payable) : "—"}
-                strong
-              />
-              {pricingOk && pricing.unused > 0 && (
+              {withVoucher && (
+                <>
+                  <ReviewRow label="Тасалбар" value={voucher.title.trim() || "—"} />
+                  {voucher.terms.trim() && <ReviewRow label="Тасалбарын нөхцөл" value={voucher.terms.trim()} />}
+                  <ReviewRow
+                    label="Тасалбар хүчинтэй"
+                    value={voucher.validUntil ? `${formatDay(voucher.validUntil)} хүртэл` : "—"}
+                  />
+                </>
+              )}
+              {withMoney ? (
+                <>
+                  <ReviewRow
+                    label="Нийт төсөв"
+                    value={pricingOk ? formatTugrik(pricing.payable) : "—"}
+                  />
+                  <ReviewRow
+                    label="Хүрэх үзэгч"
+                    value={pricingOk ? formatNumber(pricing.targetViewers) : "—"}
+                  />
+                  <ReviewRow
+                    label="Нэг үзэгчид олгох урамшуулал (ойролцоогоор)"
+                    value={pricingOk ? formatTugrik(pricing.rewardPerViewer) : "—"}
+                  />
+                  <ReviewRow
+                    label="Төлөх дүн"
+                    value={pricingOk ? formatTugrik(pricing.payable) : "—"}
+                    strong
+                  />
+                </>
+              ) : (
+                <ReviewRow label="Тасалбарын тоо" value={formatNumber(parseIntInput(voucherCountText))} strong />
+              )}
+              {withMoney && pricingOk && pricing.unused > 0 && (
                 <div className="text-xs text-[var(--color-text-muted)]">
                   Таны оруулсан {formatTugrik(pricing.budget)} төсвөөс үлдэгдэл{" "}
                   {formatTugrik(pricing.unused)} төлбөрт орохгүй.
@@ -823,7 +880,7 @@ export default function NewCampaignPage() {
           </Card>
         )}
 
-        {step === "payment" && created && (
+        {step === "submitted" && created && (
           <div className="space-y-6">
             <CampaignCoverCard
               campaign={created}
@@ -831,14 +888,14 @@ export default function NewCampaignPage() {
                 setCreated({ ...created, thumbnailUrl })
               }
             />
-            <CampaignPaymentCard campaign={created} variant="wizard" />
+            <CampaignSubmittedCard campaign={created} />
           </div>
         )}
       </div>
 
       {/* Once the campaign exists it can't be edited from here any more, so
-          the payment step has no Back/Next bar — only the payment card. */}
-      {step !== "payment" && (
+          the last step has no Back/Next bar. */}
+      {step !== "submitted" && (
         <div className="mt-6 flex items-center justify-between">
           <Button
             variant="secondary"
@@ -852,7 +909,7 @@ export default function NewCampaignPage() {
             <Button
               leftIcon={<Check size={16} />}
               onClick={submit}
-              disabled={submitting || !pricingOk}
+              disabled={submitting || !rewardOk}
             >
               {submitting ? "Үүсгэж байна..." : "Үүсгэх"}
             </Button>
@@ -863,7 +920,7 @@ export default function NewCampaignPage() {
                 (step === "type" && !title.trim()) ||
                 (step === "video" && !isVideoLengthAllowed(duration)) ||
                 (step === "targeting" && ageError !== null) ||
-                (step === "budget" && !pricingOk)
+                (step === "budget" && !rewardOk)
               }
               onClick={goNext}
               rightIcon={<ChevronRight size={16} />}
@@ -877,6 +934,22 @@ export default function NewCampaignPage() {
   );
 }
 
+/** The reward half of the request: only the fields its kind may carry (the backend refuses a mix). */
+function rewardRequestFields(
+  kind: RewardKind,
+  pricing: PricingResult | null,
+  offer: VoucherFieldsValue,
+  voucherCountText: string,
+) {
+  const voucher = { title: offer.title.trim(), terms: offer.terms.trim(), validUntil: offer.validUntil };
+  if (kind === "VOUCHER") {
+    return { rewardKind: kind, voucher, targetViewers: parseIntInput(voucherCountText) };
+  }
+  if (!pricing) throw new Error("Үнийн тооцоо бэлэн болоогүй байна");
+  const money = { totalBudget: pricing.budget, ...pricingRequestFields(pricing) };
+  return kind === "MONEY" ? { rewardKind: kind, ...money } : { rewardKind: kind, voucher, ...money };
+}
+
 function Stepper({
   steps,
   current,
@@ -885,12 +958,12 @@ function Stepper({
   current: number;
 }) {
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       {steps.map((s, i) => {
         const done = i < current;
         const active = i === current;
         return (
-          <div key={s.id} className="flex flex-1 items-center gap-2">
+          <div key={s.id} className="flex flex-auto items-center gap-2">
             <div
               className={cn(
                 "flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-bold",

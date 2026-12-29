@@ -314,7 +314,7 @@ describe("Company analytics page", () => {
     vi.spyOn(analyticsApi, "get").mockResolvedValue(report());
     render(<AnalyticsPage />);
 
-    expect(await screen.findByText(/хоногт бюджет дуусна/)).toBeInTheDocument();
+    expect(await screen.findByText(/хоногт урамшууллын нөөц дуусна/)).toBeInTheDocument();
   });
 
   it("shows how long each campaign's budget lasts", async () => {

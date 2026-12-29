@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
+import '../../models/reward.dart';
 import '../../widgets/ui.dart';
 import 'video_playback.dart' show kRewindStep;
 
@@ -386,9 +387,9 @@ class PlayPauseMedallion extends StatelessWidget {
           AppShadows.soft,
         ),
       _MedallionState.paused => (
-          context.gradients.gold,
+          context.gradients.action,
           Colors.white.withValues(alpha: 0.3),
-          AppShadows.glow(context.colors.primary, blur: 28),
+          AppShadows.glow(context.colors.actionFill, blur: 28),
         ),
       _MedallionState.completed => (
           _solid(glass),
@@ -401,7 +402,7 @@ class PlayPauseMedallion extends StatelessWidget {
       _MedallionState.playing => (Icons.pause_rounded, Colors.white),
       _MedallionState.paused => (
           Icons.play_arrow_rounded,
-          context.colors.onPrimary
+          context.colors.onActionFill
         ),
       _MedallionState.completed => (Icons.check_rounded, Colors.white),
     };
@@ -750,11 +751,11 @@ class _TimelinePainter extends CustomPainter {
 class RewardHintRow extends StatelessWidget {
   const RewardHintRow({
     super.key,
-    required this.amount,
+    required this.reward,
     required this.completed,
   });
 
-  final num amount;
+  final Reward reward;
   final bool completed;
 
   static String lead(bool completed) => completed
@@ -763,8 +764,11 @@ class RewardHintRow extends StatelessWidget {
   static const trail = ' хэтэвчинд тань орно';
 
   /// The full sentence, as shown and announced.
-  static String text(num amount, bool completed) =>
-      '${lead(completed)}${formatTugrik(amount, withSign: true)}$trail';
+  static String text(Reward reward, bool completed) =>
+      '${lead(completed)}${reward.label}$trail';
+
+  /// A voucher's name needs more room than an amount.
+  static int maxLinesFor(Reward reward) => reward.hasVoucher ? 4 : 2;
 
   @override
   Widget build(BuildContext context) {
@@ -773,7 +777,7 @@ class RewardHintRow extends StatelessWidget {
     return Semantics(
       container: true,
       liveRegion: !announces,
-      label: text(amount, completed),
+      label: text(reward, completed),
       excludeSemantics: true,
       child: AnimatedSwitcher(
         duration: dur,
@@ -786,7 +790,10 @@ class RewardHintRow extends StatelessWidget {
         child: Row(
           key: ValueKey(completed),
           children: [
-            const CoinIcon(size: 20),
+            if (reward.hasMoney)
+              const CoinIcon(size: 20)
+            else
+              Icon(AppIcons.voucher, size: 20, color: context.colors.primary),
             const SizedBox(width: AppSpacing.sm),
             Flexible(
               child: Text.rich(
@@ -794,7 +801,7 @@ class RewardHintRow extends StatelessWidget {
                   children: [
                     TextSpan(text: lead(completed)),
                     TextSpan(
-                      text: formatTugrik(amount, withSign: true),
+                      text: reward.label,
                       style: TextStyle(
                         color: context.colors.primary,
                         fontWeight: FontWeight.w700,
@@ -804,7 +811,7 @@ class RewardHintRow extends StatelessWidget {
                     const TextSpan(text: trail),
                   ],
                 ),
-                maxLines: 2,
+                maxLines: maxLinesFor(reward),
                 overflow: TextOverflow.ellipsis,
                 style: context.textStyles.bodySmall,
               ),
@@ -941,7 +948,7 @@ class _WatchProgressButtonState extends State<WatchProgressButton>
       widget.remainingSeconds,
     );
     final buttonStyle = context.textStyles.button.copyWith(
-      color: context.colors.onPrimary,
+      color: context.colors.onActionFill,
     );
     final titleStyle = context.textStyles.label.copyWith(
       color: context.colors.textPrimary,
@@ -953,7 +960,7 @@ class _WatchProgressButtonState extends State<WatchProgressButton>
     final arrow = Icon(
       Icons.arrow_forward_rounded,
       size: 20,
-      color: context.colors.onPrimary,
+      color: context.colors.onActionFill,
     );
     final lock =
         Icon(Icons.lock_rounded, size: 18, color: context.colors.primary);
@@ -1167,7 +1174,7 @@ class _WatchProgressButtonState extends State<WatchProgressButton>
               decoration: BoxDecoration(
                 gradient: LinearGradient.lerp(
                   _lockedGradient,
-                  context.gradients.gold,
+                  context.gradients.action,
                   t,
                 ),
                 borderRadius: AppRadii.brMd,
@@ -1181,7 +1188,7 @@ class _WatchProgressButtonState extends State<WatchProgressButton>
                 boxShadow: t == 0
                     ? null
                     : AppShadows.glow(
-                        context.colors.primary,
+                        context.colors.actionFill,
                         strength: t * (0.85 + 0.5 * wave),
                         blur: 22 + 12 * wave,
                       ),

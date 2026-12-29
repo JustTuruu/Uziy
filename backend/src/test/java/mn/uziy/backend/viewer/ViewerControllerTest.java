@@ -44,7 +44,7 @@ class ViewerControllerTest {
     @Test
     void submitHandsTheCallersIdCampaignAndAnswersToTheRewardService() {
         List<SubmitSurveyReq.Answer> answers = List.of(new SubmitSurveyReq.Answer(10L, "\"Тийм\""));
-        RewardResult result = new RewardResult(700.0, 700.0);
+        RewardResult result = new RewardResult(700.0, 700.0, null);
         when(rewards.submitSurvey(42L, 1L, answers)).thenReturn(result);
 
         assertThat(controller.submit(1L, new SubmitSurveyReq(answers), principal)).isSameAs(result);

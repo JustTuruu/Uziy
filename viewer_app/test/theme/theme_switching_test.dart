@@ -42,8 +42,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(Theme.of(tester.element(find.byType(AppButton))).brightness,
         Brightness.dark);
+    final button = tester.widget<AnimatedContainer>(find.descendant(
+        of: find.byType(AppButton), matching: find.byType(AnimatedContainer)));
+    expect((button.decoration! as BoxDecoration).color,
+        const AppPalette(true).actionFill);
     expect(tester.widget<Text>(find.text('Үргэлжлүүлэх')).style!.color,
-        const AppPalette(true).onPrimary);
+        const AppPalette(true).onActionFill);
 
     await settings.setMode(ThemeMode.light);
     await tester.pumpAndSettle();

@@ -358,7 +358,7 @@ class _MiniScreen extends StatelessWidget {
                 Expanded(
                   child: Container(
                     decoration: BoxDecoration(
-                      color: palette.primary.withValues(alpha: 0.85),
+                      color: palette.actionFill,
                       borderRadius: BorderRadius.circular(3),
                     ),
                   ),
@@ -382,7 +382,7 @@ class _MiniScreen extends StatelessWidget {
                 width: 18,
                 height: 7,
                 decoration: BoxDecoration(
-                  color: palette.primary,
+                  color: palette.actionFill,
                   borderRadius: BorderRadius.circular(7),
                 ),
               ),

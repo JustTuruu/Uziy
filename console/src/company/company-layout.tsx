@@ -1,10 +1,10 @@
 import { SidebarLink, usePathname } from "@shared/navigation";
 import {
   BarChart3,
-  CreditCard,
   LayoutDashboard,
   PlaySquare,
   Settings,
+  Ticket,
 } from "lucide-react";
 import {
   ContentShell,
@@ -29,14 +29,14 @@ const nav: NavItem[] = [
     icon: <PlaySquare size={16} />,
   },
   {
+    href: "/vouchers",
+    label: "Тасалбар",
+    icon: <Ticket size={16} />,
+  },
+  {
     href: "/analytics",
     label: "Тайлан",
     icon: <BarChart3 size={16} />,
-  },
-  {
-    href: "/billing",
-    label: "Төлбөр",
-    icon: <CreditCard size={16} />,
   },
   {
     href: "/settings",

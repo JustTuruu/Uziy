@@ -49,20 +49,6 @@ class ObjectAccessIntegrationTest extends AbstractApiIntegrationTest {
     }
 
     @Test
-    void aCompanyCannotPayForAnotherCompanysCampaign() throws Exception {
-        long owner = company();
-        long intruder = company();
-        long campaign = campaign(owner, "AWAITING_PAYMENT", "ALL", 0, 100, "ALL");
-        jdbc.update("UPDATE campaigns SET paid_at = NULL WHERE id = ?", campaign);
-
-        assertThat(status(post("/company/campaigns/" + campaign + "/pay"), intruder)).isIn(403, 404);
-        assertThat(jdbc.queryForObject("SELECT status FROM campaigns WHERE id = ?", String.class, campaign))
-                .isEqualTo("AWAITING_PAYMENT");
-        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM campaign_payments WHERE campaign_id = ?",
-                Long.class, campaign)).isZero();
-    }
-
-    @Test
     void aCompanyCannotSeeAnotherCompanysAnalytics() throws Exception {
         long owner = company();
         long intruder = company();

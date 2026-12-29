@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../models/reward.dart';
+import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
 import '../utils/format.dart';
 
@@ -27,8 +29,8 @@ class CoinIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final disc = context.colors.primary;
-    final ink = context.colors.onPrimary;
+    final disc = context.colors.actionFill;
+    final ink = context.colors.onActionFill;
     return ExcludeSemantics(
       child: SizedBox.square(
         dimension: size,
@@ -80,23 +82,30 @@ class _CoinRingPainter extends CustomPainter {
 
 enum RewardChipSize { small, medium, large }
 
-/// Flat gold pill with a coin and the signed reward: `[coin] +700 ₮`.
 /// The reward of one campaign: the coin and '+700 ₮' on a soft wash of the
-/// action colour, in the action colour's ink. (Owner, 2026-10-21: the flat
+/// action colour, in the action colour's ink. A campaign that also gives a
+/// voucher adds a ticket glyph; one that gives only a voucher shows the glyph
+/// and 'Тасалбар' instead of an amount. (Owner, 2026-10-21: the flat
 /// gold pill was too loud; green on green belongs to the Meadow palette and
 /// reads in light and dark alike.) Flat: no glow.
 class RewardChip extends StatelessWidget {
   const RewardChip({
     super.key,
-    required this.amount,
+    required this.reward,
     this.size = RewardChipSize.medium,
   });
 
-  final num amount;
+  final Reward reward;
   final RewardChipSize size;
+
+  /// What a voucher-only campaign shows where the amount would be.
+  static const String voucherOnlyLabel = 'Тасалбар';
 
   /// Upper bound for OS text scaling inside the fixed-height pill.
   static const double maxTextScale = 1.3;
+
+  /// Height of the medium pill.
+  static const double mediumHeight = 32;
 
   /// The pill's fill: the action colour washed over the card surface.
   static Color fillIn(AppPalette c) => c.actionWash;
@@ -110,13 +119,17 @@ class RewardChip extends StatelessWidget {
     final (double height, double coin, double font, double gap) =
         switch (size) {
       RewardChipSize.small => (26.0, 16.0, 12.5, 5.0),
-      RewardChipSize.medium => (32.0, 21.0, 14.5, 6.0),
+      RewardChipSize.medium => (mediumHeight, 21.0, 14.5, 6.0),
       RewardChipSize.large => (46.0, 30.0, 21.0, 8.0),
     };
-    final label = formatTugrik(amount, withSign: true);
+    final label = reward.hasMoney
+        ? formatTugrik(reward.money, withSign: true)
+        : voucherOnlyLabel;
+    final voucherGlyph =
+        Icon(AppIcons.voucher, size: coin * 0.9, color: inkIn(colors));
 
     return Semantics(
-      label: 'Урамшуулал $label',
+      label: 'Урамшуулал ${reward.label}',
       excludeSemantics: true,
       child: Container(
         height: height,
@@ -132,7 +145,7 @@ class RewardChip extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            CoinIcon(size: coin),
+            if (reward.hasMoney) CoinIcon(size: coin) else voucherGlyph,
             SizedBox(width: gap),
             Flexible(
               child: Text(
@@ -153,6 +166,10 @@ class RewardChip extends StatelessWidget {
                 ),
               ),
             ),
+            if (reward.hasMoney && reward.hasVoucher) ...[
+              SizedBox(width: gap),
+              voucherGlyph,
+            ],
           ],
         ),
       ),

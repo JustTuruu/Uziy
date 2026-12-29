@@ -1,5 +1,6 @@
 package mn.uziy.backend.domain;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 import org.springframework.data.domain.Pageable;
@@ -11,7 +12,7 @@ import org.springframework.stereotype.Repository;
 
 /**
  * Campaigns, including the feed query (spec §4B) and the conditional UPDATEs that make
- * budget decrement, payment and status transitions race-safe.
+ * budget decrement and status transitions race-safe.
  */
 @Repository
 public interface CampaignRepository extends JpaRepository<CampaignEntity, Long> {
@@ -28,8 +29,8 @@ public interface CampaignRepository extends JpaRepository<CampaignEntity, Long> 
     /**
      * Home-feed query — spec §4B.
      * Returns ACTIVE campaigns that (a) match the viewer's demographics,
-     * (b) still have budget for at least one more view, (c) haven't already
-     * been shown to this user.
+     * (b) still have budget (and a voucher that can still be used, when they give one) for at
+     * least one more view, (c) haven't already been shown to this user.
      */
     @Query("""
         SELECT c FROM CampaignEntity c
@@ -38,6 +39,8 @@ public interface CampaignRepository extends JpaRepository<CampaignEntity, Long> 
           AND (:userAge BETWEEN c.minAge AND c.maxAge)
           AND (c.targetCity = 'ALL' OR c.targetCity = :userCity)
           AND c.remainingBudget >= c.costPerView
+          AND (c.vouchersLeft IS NULL OR c.vouchersLeft > 0)
+          AND (c.voucherValidUntil IS NULL OR c.voucherValidUntil >= :today)
           AND c.id NOT IN (
               SELECT v.campaignId FROM ViewHistoryEntity v WHERE v.userId = :userId
           )
@@ -47,7 +50,8 @@ public interface CampaignRepository extends JpaRepository<CampaignEntity, Long> 
             @Param("userId") long userId,
             @Param("userGender") TargetGender userGender,
             @Param("userAge") int userAge,
-            @Param("userCity") String userCity);
+            @Param("userCity") String userCity,
+            @Param("today") LocalDate today);
 
     /**
      * Newest ACTIVE campaigns that still have budget for one more view, with no
@@ -57,45 +61,30 @@ public interface CampaignRepository extends JpaRepository<CampaignEntity, Long> 
         SELECT c FROM CampaignEntity c
         WHERE c.status = mn.uziy.backend.domain.CampaignStatus.ACTIVE
           AND c.remainingBudget >= c.costPerView
+          AND (c.vouchersLeft IS NULL OR c.vouchersLeft > 0)
+          AND (c.voucherValidUntil IS NULL OR c.voucherValidUntil >= :today)
         ORDER BY c.createdAt DESC
     """)
-    List<CampaignEntity> findPayableNewestFirst(Pageable limit);
+    List<CampaignEntity> findPayableNewestFirst(@Param("today") LocalDate today, Pageable limit);
 
     /**
      * Atomic budget decrement — decrements iff the campaign still has enough
-     * budget AND is ACTIVE. Returns 1 if applied, 0 if not.
+     * budget AND is ACTIVE. A campaign that gives vouchers counts one down in the same
+     * statement (null stays null), so a voucher-only campaign cannot over-issue either. Returns 1 if applied, 0 if not.
      * Used inside the reward transaction (spec §4C) so we can detect races.
      */
     @Modifying
     @Query("""
         UPDATE CampaignEntity c
            SET c.remainingBudget = c.remainingBudget - c.costPerView,
+               c.vouchersLeft    = c.vouchersLeft - 1,
                c.updatedAt       = CURRENT_TIMESTAMP
          WHERE c.id = :campaignId
            AND c.status = mn.uziy.backend.domain.CampaignStatus.ACTIVE
            AND c.remainingBudget >= c.costPerView
+           AND (c.vouchersLeft IS NULL OR c.vouchersLeft > 0)
     """)
     int tryDecrementBudget(@Param("campaignId") long campaignId);
-
-    /**
-     * Payment step: AWAITING_PAYMENT → PENDING, stamping paid_at. Conditional
-     * on the current status so two concurrent "Төлөх" clicks can't both win —
-     * the loser's UPDATE re-checks the row after the winner commits and
-     * matches 0 rows. Returns 1 if this call flipped it, 0 otherwise.
-     *
-     * <p>clearAutomatically: the persistence context is cleared afterwards so a
-     * later read in the same transaction can't see the stale pre-update entity.
-     */
-    @Modifying(clearAutomatically = true, flushAutomatically = true)
-    @Query("""
-        UPDATE CampaignEntity c
-           SET c.status    = mn.uziy.backend.domain.CampaignStatus.PENDING,
-               c.paidAt    = :paidAt,
-               c.updatedAt = :paidAt
-         WHERE c.id = :campaignId
-           AND c.status = mn.uziy.backend.domain.CampaignStatus.AWAITING_PAYMENT
-    """)
-    int tryMarkPaid(@Param("campaignId") long campaignId, @Param("paidAt") OffsetDateTime paidAt);
 
     /**
      * Company-driven status change (pause / resume / complete), applied only

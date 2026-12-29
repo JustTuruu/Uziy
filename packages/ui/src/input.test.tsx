@@ -1,8 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
+import { createRef, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { NumericInput } from "./input";
+import { Input, NumericInput } from "./input";
 
 function Controlled({ initial = "" }: { initial?: string }) {
   const [v, setV] = useState(initial);
@@ -49,5 +49,16 @@ describe("<NumericInput>", () => {
   it("uses a numeric keyboard on mobile", () => {
     render(<NumericInput value="5" onValueChange={() => {}} />);
     expect(screen.getByRole("textbox")).toHaveAttribute("inputmode", "numeric");
+  });
+});
+
+describe("<Input>", () => {
+  it("hands out the field itself, so a page can focus it again after a scan", () => {
+    const field = createRef<HTMLInputElement>();
+    render(<Input ref={field} label="Дугаар" />);
+
+    field.current?.focus();
+
+    expect(screen.getByLabelText("Дугаар")).toHaveFocus();
   });
 });

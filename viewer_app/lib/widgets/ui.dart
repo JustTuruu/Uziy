@@ -21,6 +21,7 @@ export 'app_card.dart';
 export 'app_sheet.dart';
 export 'brand_logo.dart';
 export 'campaign_art.dart';
+export 'card_stack.dart';
 export 'coin.dart';
 export 'confetti.dart';
 export 'dismiss_keyboard_on_tap.dart';

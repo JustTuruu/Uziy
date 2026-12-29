@@ -210,14 +210,14 @@ describe("buildInsights", () => {
   it("warns when a running budget will be gone within a week", () => {
     const out = buildInsights(report({ campaigns: [campaign({ daysLeft: 3, remainingResponses: 6 })] }), null);
     const warning = out.find((i) => i.tone === "warning");
-    expect(warning?.text).toContain("3 хоногт бюджет дуусна");
+    expect(warning?.text).toContain("3 хоногт урамшууллын нөөц дуусна");
     expect(warning?.text).toContain("6 хариулт");
   });
 
   it("does not warn about a budget that lasts longer", () => {
     expect(
       buildInsights(report({ campaigns: [campaign({ daysLeft: 30 })] }), null).some(
-        (i) => i.text.includes("бюджет дуусна"),
+        (i) => i.text.includes("урамшууллын нөөц дуусна"),
       ),
     ).toBe(false);
   });
@@ -240,6 +240,16 @@ describe("buildInsights", () => {
     const text = buildInsights(report({ campaigns }), null).map((i) => i.text).join(" ");
     expect(text).toContain("Хамгийн хямд хариулт: A");
     expect(text).toContain("Хамгийн үнэтэй нь: B");
+  });
+
+  it("leaves voucher-only campaigns out of the price comparison: they cost no money in the app", () => {
+    const campaigns = [
+      campaign({ campaignId: 1, title: "Тасалбартай", costPerResponse: 0 }),
+      campaign({ campaignId: 2, costPerResponse: 800 }),
+    ];
+    expect(
+      buildInsights(report({ campaigns }), null).some((i) => i.text.includes("Хамгийн хямд")),
+    ).toBe(false);
   });
 
   it("does not compare prices without two well-sampled campaigns", () => {

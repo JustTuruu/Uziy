@@ -38,10 +38,9 @@ class CompanyCampaignImageServiceTest {
         when(campaigns.findById(CAMPAIGN)).thenReturn(Optional.of(c));
     }
 
-    @ParameterizedTest
-    @EnumSource(value = CampaignStatus.class, names = {"AWAITING_PAYMENT", "PENDING"})
-    void beforeApprovalTheOwnerCanSetTheCover(CampaignStatus status) {
-        stored(COMPANY, status);
+    @Test
+    void beforeApprovalTheOwnerCanSetTheCover() {
+        stored(COMPANY, CampaignStatus.PENDING);
         when(images.upload(CAMPAIGN, file)).thenReturn("/public/campaigns/7/image?v=1");
 
         assertThat(service.upload(COMPANY, CAMPAIGN, file)).isEqualTo("/public/campaigns/7/image?v=1");
@@ -77,7 +76,7 @@ class CompanyCampaignImageServiceTest {
 
     @Test
     void theOwnerCanRemoveTheCoverBeforeApproval() {
-        stored(COMPANY, CampaignStatus.AWAITING_PAYMENT);
+        stored(COMPANY, CampaignStatus.PENDING);
 
         service.remove(COMPANY, CAMPAIGN);
 

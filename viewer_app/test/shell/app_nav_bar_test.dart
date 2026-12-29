@@ -7,11 +7,11 @@ import 'package:viewer_app/widgets/ui.dart';
 
 const _items = [
   AppNavItem(
-    glyphBuilder: NavGlyph.home,
+    glyph: NavGlyphKind.home,
     label: 'Нүүр',
   ),
   AppNavItem(
-    glyphBuilder: NavGlyph.wallet,
+    glyph: NavGlyphKind.wallet,
     label: 'Хэтэвч',
   ),
   AppNavItem(
@@ -82,7 +82,9 @@ void main() {
   });
 
   group('AppNavBar widget', () {
-    testWidgets('every label is always visible; selected one is gold', (
+    testWidgets(
+        'every label is always visible; the selected one takes the action colour',
+        (
       tester,
     ) async {
       await _pumpBar(tester, index: 1);
@@ -112,7 +114,7 @@ void main() {
       expect((label.center.dx - icon.center.dx).abs(), lessThan(1));
     });
 
-    testWidgets('items are fixed: equal width, no animation on change', (
+    testWidgets('items are fixed and equal; only the lens glides on change', (
       tester,
     ) async {
       final semantics = tester.ensureSemantics();
@@ -124,7 +126,7 @@ void main() {
       expect(before[1].width, before[2].width);
 
       await _pumpBar(tester, index: 2);
-      expect(tester.binding.hasScheduledFrame, isFalse);
+      await tester.pumpAndSettle();
       final after = [
         for (final i in _items) tester.getRect(find.bySemanticsLabel(i.label)),
       ];
@@ -132,6 +134,45 @@ void main() {
       expect(_labelColor(tester, 'Профайл'), AppColors.primary);
       expect(_labelColor(tester, 'Нүүр'), AppColors.textSecondary);
       semantics.dispose();
+    });
+
+    /// The lens: the only AnimatedAlign in the bar, on its painted box.
+    Rect lens(WidgetTester tester) => tester.getRect(find.descendant(
+          of: find.byType(AnimatedAlign),
+          matching: find.byType(DecoratedBox),
+        ));
+
+    testWidgets('the lens glides to the chosen tab and stays inside its slice',
+        (tester) async {
+      final semantics = tester.ensureSemantics();
+      await _pumpBar(tester, index: 0);
+      final start = lens(tester);
+
+      await _pumpBar(tester, index: 2);
+      await tester.pump(const Duration(milliseconds: 60));
+      final midway = lens(tester);
+      await tester.pumpAndSettle();
+      final end = lens(tester);
+
+      expect(midway.left, greaterThan(start.left));
+      expect(midway.left, lessThan(end.left));
+      final slice = tester.getRect(find.bySemanticsLabel('Профайл'));
+      expect(end.center.dx, moreOrLessEquals(slice.center.dx, epsilon: 0.5));
+      expect(slice.contains(end.topLeft), isTrue);
+      expect(end.bottom, lessThan(slice.bottom));
+      semantics.dispose();
+    });
+
+    testWidgets('under reduce-motion the lens jumps', (tester) async {
+      await _pumpBar(tester, index: 0, reduceMotion: true);
+      final start = lens(tester);
+      await _pumpBar(tester, index: 2, reduceMotion: true);
+      await tester.pump();
+      final jumped = lens(tester);
+      expect(jumped.left, greaterThan(start.left));
+      await tester.pumpAndSettle();
+      expect(lens(tester), jumped);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('exposes button + selected semantics per item', (

@@ -35,7 +35,6 @@ public class AdminStatsServiceImpl implements AdminStatsService {
                 campaigns.count(),
                 countCampaigns(CampaignStatus.ACTIVE),
                 countCampaigns(CampaignStatus.PENDING),
-                countCampaigns(CampaignStatus.AWAITING_PAYMENT),
                 payouts.findAllByStatusOrderByRequestedAtAsc(PayoutStatus.PENDING).size(),
                 commissionPercent / PERCENT_DIVISOR,
                 commissionPercent);

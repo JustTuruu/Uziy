@@ -195,13 +195,14 @@ export function buildInsights(
     if (c.daysLeft !== null && c.daysLeft <= BUDGET_WARNING_DAYS) {
       out.push({
         tone: "warning",
-        text: `${c.title}: одоогийн хурдаар ойролцоогоор ${c.daysLeft} хоногт бюджет дуусна (үлдсэн ${c.remainingResponses} хариулт).`,
+        text: `${c.title}: одоогийн хурдаар ойролцоогоор ${c.daysLeft} хоногт урамшууллын нөөц дуусна (үлдсэн ${c.remainingResponses} хариулт).`,
       });
     }
   }
 
   const priced = report.campaigns.filter(
-    (c) => c.costPerResponse !== null && c.responses >= MIN_RESPONSES_TO_COMPARE_COST,
+    // A voucher-only campaign costs no money in the app, so comparing its price would be meaningless.
+    (c) => c.costPerResponse !== null && c.costPerResponse > 0 && c.responses >= MIN_RESPONSES_TO_COMPARE_COST,
   );
   if (selectedCampaignId === null && priced.length >= 2) {
     const sorted = [...priced].sort((a, b) => a.costPerResponse! - b.costPerResponse!);

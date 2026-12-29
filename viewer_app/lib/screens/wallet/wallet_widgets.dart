@@ -947,7 +947,7 @@ class BankTile extends StatelessWidget {
                             height: 16,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: context.colors.primary,
+                              color: context.colors.actionFill,
                               border: Border.all(
                                 color: context.colors.surface,
                                 width: 1.5,
@@ -957,7 +957,7 @@ class BankTile extends StatelessWidget {
                             child: Icon(
                               Icons.check_rounded,
                               size: 11,
-                              color: context.colors.onPrimary,
+                              color: context.colors.onActionFill,
                             ),
                           ),
                         ),

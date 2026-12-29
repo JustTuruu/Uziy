@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:viewer_app/screens/wallet/add_name_sheet.dart';
+import 'package:viewer_app/screens/wallet/voucher_logic.dart';
+import 'package:viewer_app/screens/wallet/voucher_widgets.dart';
 import 'package:viewer_app/screens/wallet/wallet_logic.dart';
 import 'package:viewer_app/screens/wallet/wallet_screen.dart';
 import 'package:viewer_app/screens/wallet/wallet_widgets.dart';
@@ -8,6 +10,7 @@ import 'package:viewer_app/services/auto_refresher.dart';
 import 'package:viewer_app/widgets/ui.dart';
 
 import '../../support/fake_api.dart';
+import '../../support/voucher_fixtures.dart';
 
 Map<String, Object?> _me({required double balance, required bool verified}) => {
       'id': 100,
@@ -318,5 +321,54 @@ void main() {
         await _close(tester);
       });
     }
+  });
+
+  group('vouchers', () {
+    FakeApi backend(FakeReply Function() vouchers) =>
+        FakeApi.install((call) => switch (call.path) {
+              '/viewer/me' =>
+                FakeReply(200, _me(balance: 5000, verified: true)),
+              '/viewer/payouts' => const FakeReply(200, []),
+              '/viewer/history' => const FakeReply(200, []),
+              '/viewer/vouchers' => vouchers(),
+              _ => const FakeReply(404),
+            });
+
+    testWidgets('opens the ticket and re-reads the list when it closes',
+        (tester) async {
+      var used = false;
+      backend(() => FakeReply(200, [
+            used
+                ? voucherJson(status: 'USED', usedAt: '2026-12-28T04:00:00Z')
+                : voucherJson(),
+          ]));
+      await _pumpWallet(tester);
+
+      await tester.tap(find.byType(VoucherCard));
+      await tester.pumpAndSettle();
+      expect(find.text('UZ 4827 1935'), findsOneWidget);
+
+      used = true; // the shop used it up while it was on screen
+      await tester.tap(find.text(kVoucherClose));
+      await tester.pumpAndSettle();
+      expect(find.byType(VoucherTicket), findsNothing);
+      expect(find.byType(VoucherCard), findsNothing);
+      expect(find.text(kVouchersNoneActive), findsOneWidget);
+      await _close(tester);
+    });
+
+    testWidgets('no section without vouchers, or when they fail to load',
+        (tester) async {
+      for (final reply in [
+        const FakeReply(200, []),
+        const FakeReply(500),
+      ]) {
+        backend(() => reply);
+        await _pumpWallet(tester);
+        expect(find.text(kVouchersTitle), findsNothing);
+        expect(find.byType(WalletBalanceCard), findsOneWidget);
+        await _close(tester);
+      }
+    });
   });
 }

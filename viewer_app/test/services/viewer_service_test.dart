@@ -8,6 +8,7 @@ import 'package:viewer_app/services/campaign_events.dart';
 import 'package:viewer_app/services/viewer_service.dart';
 
 import '../support/fake_api.dart';
+import '../support/voucher_fixtures.dart';
 
 /// Replies to every request with a fixed status + JSON body.
 class _FakeAdapter implements HttpClientAdapter {
@@ -163,8 +164,8 @@ void main() {
 
     test('a refused check carries the backend message', () async {
       _reply(404, const {'message': 'Асуулт олдсонгүй'});
-      final e = await _catch(() =>
-          svc.checkQuizAnswer(campaignId: 1, questionId: 2, answer: 'A'));
+      final e = await _catch(
+          () => svc.checkQuizAnswer(campaignId: 1, questionId: 2, answer: 'A'));
       expect(e.statusCode, 404);
       expect(e.message, 'Асуулт олдсонгүй');
     });
@@ -187,6 +188,29 @@ void main() {
       expect(items, hasLength(1));
       expect(items.single.campaignId, 3);
       expect(items.single.rewardPaid, 700);
+    });
+  });
+
+  group('vouchers', () {
+    test('parses the list the backend sends', () async {
+      _reply(200, [voucherJson(), voucherJson(status: 'USED')]);
+      final vouchers = await svc.vouchers();
+      expect(vouchers.map((v) => v.isActive), [true, false]);
+    });
+
+    test('a failure says so in Mongolian', () async {
+      _reply(500, const <String, Object?>{});
+      final e = await _catch(() => svc.vouchers());
+      expect(e.message, isNotEmpty);
+    });
+
+    test('a finished survey hands over its voucher', () async {
+      _reply(
+          200, {'rewardPaid': 0, 'newBalance': 500, 'voucher': voucherJson()});
+      final result =
+          await svc.submitSurvey(campaignId: 5, answers: const {1: 'Тийм'});
+      expect(result.voucher!.code, '48271935');
+      expect(result.rewardPaid, 0);
     });
   });
 

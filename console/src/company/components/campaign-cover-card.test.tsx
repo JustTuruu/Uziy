@@ -27,10 +27,11 @@ function campaign(over: Partial<Campaign> = {}): Campaign {
     rewardPerUser: 500,
     targetViewers: 141,
     commissionPercent: 29,
-    paidAt: null,
-    status: "AWAITING_PAYMENT",
+    status: "PENDING",
     createdAt: "2026-10-14T00:00:00Z",
     thumbnailUrl: null,
+    rewardKind: "MONEY",
+    voucher: null,
     ...over,
   };
 }

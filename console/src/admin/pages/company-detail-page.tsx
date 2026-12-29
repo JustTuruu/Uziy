@@ -1,3 +1,4 @@
+import { campaignFunds, rewardLabel } from "@shared/reward";
 import { Link } from "@shared/navigation";
 import { useParams, useRouter } from "@shared/navigation";
 import { useEffect, useState } from "react";
@@ -227,14 +228,14 @@ export default function AdminCompanyDetailPage() {
                         </td>
                         <td className="px-5 py-4 text-right">
                           <div className="font-mono text-[var(--color-text-primary)]">
-                            {formatTugrik(c.remainingBudget)}
+                            {campaignFunds(c).left}
                           </div>
                           <div className="text-xs text-[var(--color-text-muted)]">
-                            / {formatTugrik(c.totalBudget)}
+                            / {campaignFunds(c).total}
                           </div>
                         </td>
                         <td className="px-5 py-4 text-right font-mono text-[var(--color-text-primary)]">
-                          {formatTugrik(c.rewardPerUser)}
+                          {rewardLabel(c)}
                         </td>
                       </tr>
                     ))}

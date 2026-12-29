@@ -1,25 +1,21 @@
 package mn.uziy.backend.company;
 
-import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import mn.uziy.backend.domain.CampaignEntity;
-import mn.uziy.backend.domain.CampaignPaymentEntity;
 import mn.uziy.backend.domain.CampaignStatus;
-import mn.uziy.backend.domain.PaymentProvider;
-import mn.uziy.backend.domain.PaymentStatus;
 import mn.uziy.backend.domain.SurveyQuestionEntity;
 import mn.uziy.backend.pricing.PricingResult;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Pattern: Factory — builds new campaign, question and payment entities from validated input. */
+/** Pattern: Factory — builds new campaign and question entities from validated input. */
 @Component
 public class CampaignFactory {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
-    /** A new campaign in AWAITING_PAYMENT; only P = C × N is charged, any remainder of B is not. */
+    /** A new campaign, straight into the moderation queue; its budget is P = C × N, any remainder of B is dropped. */
     public CampaignEntity newCampaign(long companyId, CreateCampaignReq req, PricingResult pricing) {
         CampaignEntity entity = new CampaignEntity();
         entity.setCompanyId(companyId);
@@ -36,9 +32,21 @@ public class CampaignFactory {
         entity.setCostPerView((double) pricing.costPerViewer());
         entity.setRewardPerUser((double) pricing.rewardPerViewer());
         entity.setTargetViewers((int) pricing.targetViewers());
-        entity.setCommissionPercent(pricing.commissionPercent());
-        entity.setStatus(CampaignStatus.AWAITING_PAYMENT);
+        entity.setCommissionPercent(req.rewardKind().paysMoney() ? pricing.commissionPercent() : null);
+        entity.setRewardKind(req.rewardKind());
+        if (req.voucher() != null) {
+            setVoucherOffer(entity, req.voucher());
+        }
+        entity.setStatus(CampaignStatus.PENDING);
         return entity;
+    }
+
+    /** One voucher per viewer the campaign reaches. */
+    private static void setVoucherOffer(CampaignEntity entity, CreateCampaignReq.NewVoucher offer) {
+        entity.setVoucherTitle(offer.title());
+        entity.setVoucherTerms(offer.terms());
+        entity.setVoucherValidUntil(offer.validUntil());
+        entity.setVouchersLeft(entity.getTargetViewers());
     }
 
     /** The survey questions of a campaign, positions numbered from 1 in request order. */
@@ -59,21 +67,6 @@ public class CampaignFactory {
             result.add(e);
         }
         return result;
-    }
-
-    /** A PAID payment row for the campaign's full budget. */
-    public CampaignPaymentEntity newPaidPayment(CampaignEntity campaign, PaymentProvider provider,
-                                                String reference, OffsetDateTime paidAt) {
-        CampaignPaymentEntity entity = new CampaignPaymentEntity();
-        entity.setCampaignId(campaign.getId());
-        entity.setCompanyId(campaign.getCompanyId());
-        entity.setAmount(campaign.getTotalBudget());
-        entity.setProvider(provider);
-        entity.setStatus(PaymentStatus.PAID);
-        entity.setReference(reference);
-        entity.setCreatedAt(paidAt);
-        entity.setPaidAt(paidAt);
-        return entity;
     }
 
     /** A rating question always offers the fixed scale, whatever the request listed. */

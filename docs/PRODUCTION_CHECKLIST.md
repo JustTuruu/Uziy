@@ -50,13 +50,13 @@ registration.
 
 1. **Create the environment** (`SPRING_PROFILES_ACTIVE=prod`): `JWT_SECRET` (random, ≥ 64 chars), `PHONE_HASH_SECRET` (random, ≥ 32 bytes, never rotated once accounts were deleted),
    `DB_URL`/`DB_USER`/`DB_PASSWORD`, `CORS_ALLOWED_ORIGINS` (the real panel URLs),
-   `PHONE_VERIFICATION_PROVIDER=verifymn` + `VERIFY_MN_API_KEY` (verify.mn Developer Console),
-   `PAYMENTS_SIMULATED=false`. The app will list anything still unsafe when it refuses to start.
+   `PHONE_VERIFICATION_PROVIDER=verifymn` + `VERIFY_MN_API_KEY` (verify.mn Developer Console). The app will list anything still unsafe when it refuses to start.
 2. **Use a fresh production database** — never one that ran the dev seed — and create the first admin by
    hand (`UPDATE users SET role='ADMIN' …`), with a strong password. Delete the seed accounts if any exist.
 3. **verify.mn in production** (`PHONE_VERIFICATION_PROVIDER=verifymn` + key) — registration and password reset both
    prove the phone through it (the old `OtpSender` path was removed on 2026-10-14).
-4. **A real payment gateway** (QPay) — until then paying a campaign answers 503.
+4. **Company payments stay outside the app** (owner, 2026-12-26): agree how a transfer is matched to a campaign, and
+   approve a campaign only after its money has arrived — the system does not check it.
 5. **TLS** at the proxy (HSTS header there); `server.forward-headers-strategy=framework` is already set in
    the prod profile so client IPs/HTTPS are read from the proxy.
 6. Back up Postgres; restrict its network access to the backend only.

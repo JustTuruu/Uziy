@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:viewer_app/models/reward.dart';
 import 'package:viewer_app/widgets/ui.dart';
 
 /// Pumps [child] inside the real app theme. [reduceMotion] emulates the OS
@@ -351,11 +352,26 @@ void main() {
     testWidgets('RewardChip shows the signed amount with a coin',
         (tester) async {
       final handle = tester.ensureSemantics();
-      await pumpKit(tester, const RewardChip(amount: 700));
+      await pumpKit(tester, const RewardChip(reward: Reward(700)));
       expect(find.text('+700 ₮'), findsOneWidget);
       expect(_in<CoinIcon>(find.byType(RewardChip)), findsOneWidget);
       expect(find.bySemanticsLabel('Урамшуулал +700 ₮'), findsOneWidget);
       handle.dispose();
+    });
+
+    testWidgets('RewardChip shows a voucher beside or instead of the money',
+        (tester) async {
+      final ticket = find.byIcon(AppIcons.voucher);
+      await pumpKit(tester,
+          const RewardChip(reward: Reward(700, voucherTitle: '1 кофе')));
+      expect(find.text('+700 ₮'), findsOneWidget);
+      expect(ticket, findsOneWidget);
+
+      await pumpKit(
+          tester, const RewardChip(reward: Reward(0, voucherTitle: '1 кофе')));
+      expect(find.text(RewardChip.voucherOnlyLabel), findsOneWidget);
+      expect(find.byType(CoinIcon), findsNothing);
+      expect(ticket, findsOneWidget);
     });
 
     testWidgets('RewardChip formats doubles and every size renders',
@@ -365,9 +381,9 @@ void main() {
         const Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            RewardChip(amount: 1250.0, size: RewardChipSize.small),
-            RewardChip(amount: 500, size: RewardChipSize.medium),
-            RewardChip(amount: 700, size: RewardChipSize.large),
+            RewardChip(reward: Reward(1250.0), size: RewardChipSize.small),
+            RewardChip(reward: Reward(500), size: RewardChipSize.medium),
+            RewardChip(reward: Reward(700), size: RewardChipSize.large),
           ],
         ),
       );
@@ -1248,7 +1264,7 @@ void main() {
     }
 
     testWidgets('no glow, a hairline instead', (tester) async {
-      await pumpKit(tester, const RewardChip(amount: 700));
+      await pumpKit(tester, const RewardChip(reward: Reward(700)));
       final box = tester
           .widget<Container>(find.descendant(
               of: find.byType(RewardChip), matching: find.byType(Container)))

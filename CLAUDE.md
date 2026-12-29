@@ -35,24 +35,23 @@ asked, say so and propose the compliant way instead of silently bending it.
    (`Pattern: Strategy — …`). Do not force a pattern where a plain function is
    clearer (YAGNI), but never copy-paste instead of abstracting. Implemented in
    the backend (keep following them; extend, don't bypass):
-   - **Strategy** — `PaymentGateway` (new provider = new `@Component`),
-     `PayoutDecisionStrategy` (Approve/Reject), `ModerationStrategy`
-     (ApproveCampaign/RejectCampaign). Picked by a **Registry/Factory**:
-     `PaymentGatewaySelector`, `PayoutDecisionStrategies`,
-     `ModerationStrategyRegistry`.
+   - **Strategy** — `PayoutDecisionStrategy` (Approve/Reject),
+     `ModerationStrategy` (ApproveCampaign/RejectCampaign),
+     `PhoneVerificationGateway`, `PushSender`. Picked by a **Registry/Factory**:
+     `PayoutDecisionStrategies`, `ModerationStrategyRegistry`.
    - **State** — `CampaignStatus.canTransitionTo(next, CampaignActor)` is the ONE
-     source of truth for the campaign lifecycle (SYSTEM pays, ADMIN moderates,
+     source of truth for the campaign lifecycle (ADMIN moderates,
      COMPANY pauses/resumes/completes). Never hand-write status `if/else`.
    - **Observer / domain events** — services publish records implementing
      `DomainEvent` through `DomainEventPublisher` (synchronous, inside the
-     transaction): `UserRegistered`, `CampaignCreated`, `CampaignPaid`,
+     transaction): `UserRegistered`, `CampaignCreated`,
      `CampaignStatusChanged`, `RewardGranted`, `PayoutRequested`,
      `PayoutDecided`. `AuditLogListener` logs each as `audit event=…`. New
      side effects = new `@EventListener`, not edits to the service.
    - **Chain of Responsibility** — `PayoutRule` chain (`PayoutRuleChain`); add a
      validation rule = add a `@Component` rule.
    - **Factory** — `CampaignFactory`, `UserFactory` build entities from requests.
-   - **Mapper** — `CampaignMapper`, `PaymentMapper`, `PayoutMapper`,
+   - **Mapper** — `CampaignMapper`, `PayoutMapper`,
      `UserMapper`, `AdminCampaignMapper`, `PlatformSettingsMapper`, `MeMapper`,
      `FeedItemMapper`, `QuestionMapper`: services never build response DTOs
      inline.
@@ -85,7 +84,7 @@ asked, say so and propose the compliant way instead of silently bending it.
    - **S** — controller = HTTP only; service = one use case; `DomainException`
      subclasses carry business failures, `ApiExceptionHandler` is the ONE place
      mapping them to HTTP.
-   - **O** — extend by adding beans (new `PaymentGateway`), not by editing
+   - **O** — extend by adding beans (new `PayoutRule`), not by editing
      `if/else` chains.
    - **L** — implementations honour the interface contract (tests prove it).
    - **I** — small, client-specific interfaces (e.g. `PayoutRequestService` for
@@ -94,7 +93,7 @@ asked, say so and propose the compliant way instead of silently bending it.
      concrete class; constructor injection, `private final` fields.
 3. **Transactions & money safety:** `@Transactional` lives on service impls. The
    reward flow (§4C) stays one atomic SERIALIZABLE transaction using the
-   conditional `UPDATE` (`tryDecrementBudget`, `tryMarkPaid`, `tryTransition`);
+   conditional `UPDATE` (`tryDecrementBudget`, `tryTransition`);
    never replace those with read-modify-write saves. Never reward outside a
    transaction.
 4. **Tests:** JUnit 5 + Mockito + AssertJ for services (pure unit tests, no
@@ -109,8 +108,8 @@ asked, say so and propose the compliant way instead of silently bending it.
 ### 0.3 Frontend rules (Vite 8 / React 19 / TanStack Router / Tailwind 4 — `console`; Next.js 16 only in `landing`)
 
 0. **One console app (owner, 2026-10-30; replaced `company_panel` + `admin_panel`)**: `console/` is a Vite SPA on
-   port 3000. Companies use the root (`/`, `/campaigns`, `/campaigns/new`, `/campaigns/$id`, `/analytics`, `/billing`,
-   `/settings`), admins `/admin/*` (`/admin`, `/admin/payouts`, `/admin/campaigns[/$id]`, `/admin/users`,
+   port 3000. Companies use the root (`/`, `/campaigns`, `/campaigns/new`, `/campaigns/$id`, `/vouchers`,
+   `/analytics`, `/settings`), admins `/admin/*` (`/admin`, `/admin/payouts`, `/admin/campaigns[/$id]`, `/admin/users`,
    `/admin/companies[/$id]`, `/admin/insights`, `/admin/finance`, `/admin/pricing`, `/admin/admins`). Routes are
    code-based in `src/router.tsx` (pages lazy-loaded per area); each area's layout route has a `beforeLoad` guard
    (`src/shared/session.ts` `areaRedirect`: no session → `/login`, other role → its own home). Layout:
@@ -185,13 +184,22 @@ asked, say so and propose the compliant way instead of silently bending it.
 
 ### 0.4 Mobile rules (Flutter `viewer_app`)
 
-1. **Bottom navigation is fixed and static**: no sliding capsule or
-   transition animation; every tab is an icon with its **label underneath**;
-   the active tab is in the action colour with the filled icon. **Нүүр and
+1. **Bottom navigation is Liquid Glass, like Apple Music (owner, 2026-12-26;
+   replaced the fixed bar without animation)**: `AppNavBar` shows the SYSTEM's own
+   `UITabBar` on iOS 26+ (`widgets/liquid_tab_bar.dart` ↔
+   `ios/Runner/LiquidTabBar.swift`, platform view `uziy/liquid_tab_bar`; picked by
+   `phoneHasLiquidGlass`) — never imitate the glass in Flutter there. Older iOS and
+   Android get a frosted capsule drawn in Flutter with a lens that glides to the
+   chosen tab (jumps under reduce-motion). The native view is `headroom` taller
+   than the bar so its shadow stays under Flutter sheets, and only the capsule
+   takes touches. Create the `UITabBar` with a zero frame: a negative one shifts
+   its bounds. Every tab is an icon with its **label underneath**, the active one
+   in the action colour. Bar changes need a look in the simulator: widget tests
+   only see a fake native side. **Нүүр and
    Хэтэвч use the authored `NavGlyph`s** (`widgets/nav_glyphs.dart`, owner
    2026-10-21: a house with a play-triangle door, a wallet with a coin on its
    clasp; `ReelsIcon` was removed); Профайл uses a Material icon. Custom glyphs
-   go through `AppNavItem.glyphBuilder`.
+   go through `AppNavItem.glyph` (`NavGlyphKind`).
 2. **Never wrap the `ShellRoute` child (the nested Navigator) in an
    `AnimatedSwitcher`** — it throws `'_dependents.isEmpty'`. Tab animation, if
    any, belongs in the page transition (`_tab`).
@@ -327,14 +335,57 @@ route/DTO change: `./gradlew updateOpenApi` → `pnpm -C packages/api-types gene
 hand-written by choice, owner 2026-10-30). It already caught `Me` missing `district` (the profile's Дүүрэг row was
 always empty); `Me` now sends it.
 
+### No payment in the app (owner, 2026-12-26)
+
+Companies never pay inside Uziy and there is no payment provider (no QPay): a new campaign is `PENDING` at once and goes
+straight to the admin's moderation queue; the company settles the agreed total (`totalBudget`) with Uziy by contract /
+bank transfer, and **the admin approves only after the money has arrived** (the approve dialog reminds them; nothing in
+the system checks it). Do not re-add a pay step without asking the owner.
+- **Gone**: status `AWAITING_PAYMENT`, `CampaignActor.SYSTEM`, the `payment/` package, `CampaignPaymentService`, event
+  `CampaignPaid`, `POST /company/campaigns/{id}/pay`, `GET /company/payments`, `CampaignDto.paidAt`,
+  `AdminStats.awaitingPaymentCampaigns`, `uziy.payments.simulated` (`PAYMENTS_SIMULATED`), the console's `/billing`
+  page and `CampaignPaymentCard`.
+- **V24** moves unpaid campaigns to PENDING and narrows the status CHECK. `campaigns.paid_at` and `campaign_payments`
+  stay in the database as history (no code reads them).
+- **Console**: the wizard's last step is `components/campaign-submitted-card.tsx`; the wording of a waiting campaign is
+  `WAITING_FOR_APPROVAL` in `company/lib/campaign-status.ts`. `isCampaignApproved(status)` (both areas) keeps waiting and
+  rejected budgets out of the spent/remaining totals.
+
+### Vouchers — 'Тасалбар' (owner, 2026-12-26)
+
+A survey rewards with money, money + a voucher, or a voucher only (`campaigns.reward_kind`: `MONEY` |
+`MONEY_AND_VOUCHER` | `VOUCHER`). Uziy makes a unique 8-digit number for everyone who finishes the survey; the company
+prepares no codes. The viewer shows the ticket, the company checks the number in its console and marks it used, once.
+- **Backend** (V25): `campaigns.voucher_title|_terms|_valid_until|vouchers_left`, table `vouchers` (code UNIQUE,
+  `UNIQUE(user_id, campaign_id)`). Package `voucher/`: `VoucherIssuer` runs inside the reward transaction (MANDATORY);
+  `tryDecrementBudget` takes money AND a voucher in the same conditional UPDATE; `VoucherRepository.tryUse` is the only
+  way to use one up. A voucher's state (ACTIVE/USED/EXPIRED) is derived, never stored; "today" is `common/MarketCalendar`
+  (Ulaanbaatar). `company/VoucherOfferRule`: valid 7–730 days ahead, ≤ 1,000,000 vouchers. A voucher-only campaign has
+  every price 0 (the DB checks it), takes no `commissionPercent` at approval (400) and Uziy's fee is settled by contract.
+  An expired or used-up offer leaves the feed and cannot be approved (409).
+  Routes: `GET /viewer/vouchers`; `GET /company/vouchers/{code}`, `POST /company/vouchers/{code}/use`,
+  `GET /company/campaigns/{id}/voucher-stats`. The company's reply says nothing about the viewer; another company's
+  number is 404; the number is never logged (events `VoucherIssued` / `VoucherUsed` carry ids only).
+- **Console**: `/vouchers` ('Тасалбар'), the wizard's 'Урамшуулал' step (`voucher-offer-fields.tsx`, live `VoucherTicket`
+  preview), `campaign-voucher-card.tsx`. **Never print a campaign's money directly**: use `@shared/reward`
+  (`rewardLabel`, `campaignFunds`, `paysMoney`), or a voucher-only campaign reads '0 ₮'. Dates come from
+  `@shared/format` (`formatDate` / `formatDay`), not `toLocaleDateString` (no Mongolian locale in some browsers).
+- **App**: `models/reward.dart` `Reward` (Value Object) is what `RewardChip`, `RewardHintRow`, the card and the history
+  show — same rule, never '0 ₮' for a voucher. `models/voucher.dart`; `screens/wallet/voucher_logic.dart` +
+  `voucher_widgets.dart`: `VoucherSection` in the wallet (hidden without vouchers; first 3 usable ones, the soonest to
+  expire on top, the rest behind 'Бүгдийг харах'), `VoucherTicket` (fixed white + forest artwork in both themes: a
+  scanner needs dark bars on white; a used/expired one has no barcode), `showVoucherSheet` (the wallet reloads when it
+  closes). Barcode: `barcode_widget` 2.0.4 (Code 128 of the bare digits; 2.0.5 was a week old). Voucher-only surveys are
+  not lines of 'Хэтэвчний түүх' (no money moved). Preview: `tool/render_design_test.dart --name voucher`.
+
 ### Commission per campaign, set at approval (owner, 2026-10-30)
 
 The platform's cut is no longer one fixed percentage for every campaign.
 - **Defaults per kind**: `platform_settings.commission_percent` is the video campaigns' default and
   `survey_commission_percent` (V22) the survey-only one (`PlatformSettingsEntity.commissionPercentFor(hasVideo)`;
   `PlatformSettingsDto`/`UpdatePlatformSettingsReq` gained `surveyCommissionPercent`, required). A new campaign is
-  priced with its kind's default — `CampaignServiceImpl.price` — and the company pays that (flow unchanged: create →
-  pay → admin approves).
+  priced with its kind's default — `CampaignServiceImpl.price` — and the company owes that (create →
+  admin approves once the money is in; see "No payment in the app").
 - **The admin sets the campaign's own commission when approving**: `PATCH /admin/campaigns/{id}/moderate?decision=ACTIVE
   &commissionPercent=40` (optional; with REJECTED it is a 400). `admin/CampaignCommission` re-splits what was paid:
   the cost per viewer C and the reach N stay (so the paid total and the budget accounting do not move), the reward
@@ -378,7 +429,7 @@ not a controller, and write the service's unit test with JUnit 5 + Mockito + Ass
 `record`s, entities are plain classes with getters/setters, nullable lookups return
 `Optional`). Sources are `src/main/java` / `src/test/java`. SOLID rules: one use-case
 interface per client (e.g. `PayoutRequestService` / `PayoutReviewService`), constructor
-injection only, depend on interfaces, extend via new beans (`PaymentGateway`).
+injection only, depend on interfaces, extend via new beans (`PayoutRule`).
 
 The API consumed by both frontends. **Fully working end-to-end** as of
 this session — every endpoint below has been smoke-tested with curl.
@@ -423,11 +474,7 @@ backend/
     │                               questions) + RewardService.submitSurvey
     │                               ← THE atomic tx (§4C), SERIALIZABLE.
     ├── company/                    CompanyController → CampaignService
-    │                               (create/list/get/setStatus) +
-    │                               CampaignPaymentService (pay/list)
-    ├── payment/                    PaymentGateway interface; SimulatedPaymentGateway.
-    │                               New provider = new @Component, nothing else
-    │                               changes (first isAvailable() gateway is used).
+    │                               (create/list/get/setStatus)
     ├── payout/                     PayoutController → PayoutService
     ├── settings/                   PlatformSettingsController → ...Service
     └── admin/                      AdminController → AdminStatsService,
@@ -473,7 +520,7 @@ testing, don't rely on the seed users being login-able. (Fix: real BCrypt
 hashes in `V2__seed_dev_data.sql` — small future task.)
 
 **Sample surveys for local testing (2026-10-14)**: `backend/dev/sample_surveys.sql` adds five short survey-only
-campaigns (3–4 questions, every viewer, 500 ₮, paid + ACTIVE) to the LOCAL database —
+campaigns (3–4 questions, every viewer, 500 ₮, ACTIVE) to the LOCAL database —
 `docker exec -i uziy-postgres psql -U uziy -d uziy < backend/dev/sample_surveys.sql`. Idempotent (skips existing titles).
 It is not a Flyway migration on purpose: it must never reach production.
 
@@ -632,7 +679,7 @@ Full write-up and checklist: **`docs/PRODUCTION_CHECKLIST.md`**. Rules that now 
   CORS, error hygiene by `TokenAndExposureIntegrationTest`. They share one Postgres container
   (`AbstractApiIntegrationTest`) and use fresh phone numbers (`freshPhone()`) because the login lock is per phone.
 - `SPRING_PROFILES_ACTIVE=prod` + `ProductionReadinessCheck`: the app will not boot with dev secrets, seeded
-  accounts, simulated payments, logging OTP or localhost CORS. `application-prod.yml` has no secret defaults.
+  accounts, simulated phone checks or localhost CORS. `application-prod.yml` has no secret defaults.
 - Known open risk: rewards cannot yet be tied to real watching (see the checklist).
 
 ### Second security audit (2026-10-22) — rules that now hold
@@ -811,12 +858,12 @@ Covers are stored by the `media/` package (`CampaignImageService`, table `campai
 `GET /public/campaigns/{id}/image`; JPG/PNG ≤ 5 MB, re-encoded). The admin edits any cover
 (`/admin/campaigns/{id}/image`). **Companies** edit their OWN survey's cover with `POST|DELETE
 /company/campaigns/{id}/image` (`company/CompanyCampaignImageController` → `CompanyCampaignImageServiceImpl`):
-owner only (`OwnedCampaigns`, 403 otherwise) and **only before approval** — `AWAITING_PAYMENT` / `PENDING`; after that
+owner only (`OwnedCampaigns`, 403 otherwise) and **only before approval** — `PENDING`; after that
 409 'Батлагдсан судалгааны зургийг өөрчлөх боломжгүй' (the cover is part of what the admin approves).
 - **UI kit**: the editor is `@uziy/ui` `ImageUploadCard` (+ `coverImageError`): preview, save, remove, `lockedNote` for
   read-only. Admin's `CampaignImageEditor` and the company's `components/campaign-cover-card.tsx` (`CampaignCoverCard`)
   are thin wrappers around it — don't fork it.
-- **Company panel**: the cover card sits on the wizard's payment step (the survey exists by then) and on
+- **Company panel**: the cover card sits on the wizard's last step (the survey exists by then) and on
   `/campaigns/[id]`; `lib/campaign-status.ts` `canEditCover(status)` mirrors the backend rule. `lib/api.ts` `apiFetch`
   sends a `FormData` body as multipart; `companyApi.uploadImage/removeImage`, `mediaUrl(path)`.
 
@@ -1087,9 +1134,12 @@ the next session can uncomment once the backend exists.
   something take a REQUIRED `AppPalette` (`walletErrorSnackBar`, `StatusBanner.colorFor`,
   …) so a light default cannot sneak into dark mode. White/black overlays are only for
   surfaces that are dark in both modes (video, campaign art, the green wallet card). Dark-palette text keeps
-  WCAG AA — `test/theme/dark_theme_test.dart` checks it. **Dark is neutral graphite (owner, 2026-10-21)**: the
-  old green-tinted "forest night" was tiring; dark backgrounds/surfaces/greys/lines carry no tint (the test fails if
-  a neutral's chroma > 12/255 or green leads) and the action colour is a soft sage `#8DC4A3` (saturation ≤ 0.36).
+  WCAG AA — `test/theme/dark_theme_test.dart` checks it. **Dark is "Гүн хар" (owner, 2026-12-26; replaced
+  graphite + sage, which looked washed out)**: near-black page `#0B0C0E`, cards `#17191C`; backgrounds, surfaces, greys
+  and lines carry no tint (the test fails if a neutral's chroma > 12/255 or green leads). Green has two tokens:
+  `primary` `#5CCB97` is an INK (text, amounts, icons, focus lines, small progress bars), `actionFill` `#1F7A56` +
+  `onActionFill` white is the FILL (buttons, chosen chips, checks, coin; gradient `context.gradients.action`). Never put
+  text on a `primary` fill; in light both tokens are the same forest, so a mix-up shows only in dark.
   The mood slider's dark colours read `AppPalette(true)` instead of copying hex values.
 - **Bank logos on the payout form (2026-10-14)**: `wallet_logic.dart` `kBankLogoAssets` maps each bank name (the
   string the backend stores) to `assets/banks/<name>.png`; `BankLogo` (`wallet_widgets.dart`) shows it (see below) and falls back to the coloured monogram when the file is missing. **(2026-10-14)** The logo is now a 32pt rounded
@@ -1142,13 +1192,24 @@ the next session can uncomment once the backend exists.
   rewarded). `HomeFeedScreen` drops the card at once (`feed_logic.dart` `withoutCampaign`), remembers the id so an
   in-flight reply cannot bring it back, and reloads quietly for the balance; it also reloads on app resume
   (`AutoRefresher`). Regression test: `test/screens/home/home_feed_completion_test.dart`.
+- **Home cards pile up while scrolling (owner, 2026-12-29)**: `widgets/card_stack.dart`. `CardStackRules` (pure: `poseAt`
+  offset/scale/dim/opacity per depth, `restingCard`, `tailExtent`), `SliverCardStack` / `RenderSliverCardStack` (a lazy
+  fixed-extent sliver that only paints and hit-tests its children elsewhere; the pin line is the bottom of the pinned
+  header before it, read from `constraints.overlap`), `CardStackAnchor` (where the pile sits; written in layout, read by
+  the physics and the taps) and `CardStackPhysics` (a released scroll rests on a whole card; free above the pile).
+  `home_feed_screen.dart` picks pile or plain list in `_stacksCards`: plain for one card, reduce-motion, a screen reader
+  (`accessibleNavigation`) or when a whole card does not fit under the filter. Pile cards are
+  `CampaignCard(fillHeight: true)` of the one height `CampaignCard.stackHeightFor` measures. Tap on a covered edge =
+  back to that card; a new filter starts at its first card; the tail under the last card says `kFeedEndNote`. In tests
+  covered cards need `skipOffstage: false`. Tests: `test/widgets/card_stack_test.dart`,
+  `test/screens/home/home_feed_stack_test.dart`.
 - **Polish pass (owner, 2026-10-21; Impeccable `polish`)**:
   - Home cards have **no 'Үзэх / Бөглөх' button** (the card is the button); the `RewardChip` sits on the publisher line.
   - `RewardChip` is no longer gold: `context.colors.actionWash` fill, `actionLine` hairline, primary ink (AA in both
     themes), no glow. `AppPalette.actionWash/actionLine` are shared with the new `AppButtonVariant.tonal`, which the
     wallet's 'Мөнгө татах' uses (a forest button under the forest card melted into it).
   - `FeedFilterBar` = three natural-width `FeedFilterChip`s (icon + name, flat forest when chosen, sideways scroll if
-    tight), no counts. `EarningsHeroCard.lookIn`: flat forest in light, graphite surface + sage money in dark.
+    tight), no counts. `EarningsHeroCard.lookIn`: the same flat forest sheet (`brandSheet`) with white ink in light and dark (2026-12-26).
   - Wallet: tapping 'Нийт орлого' / 'Нийт зарлага' narrows the history (`WalletHistoryFilter`,
     `filterWalletHistory`, `toggleWalletFilter`; refunded payouts show only under all); `WalletFilterLine` undoes it.
   - **Payout minimum is 5,000 ₮ (owner, 2026-10-21; was 1,000)**: backend `MinimumPayoutRule.MINIMUM_PAYOUT`, app

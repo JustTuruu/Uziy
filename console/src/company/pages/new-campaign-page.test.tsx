@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -11,6 +11,8 @@ import {
 } from "@company/lib/api";
 import { AGE_RANGE_TOO_NARROW_MESSAGE } from "@company/lib/targeting";
 import { formatTugrik } from "@company/lib/utils";
+import { marketDay } from "@company/lib/voucher";
+import { aVoucherCampaign } from "@shared/test/fixtures";
 import NewCampaignPage from "./new-campaign-page";
 
 const replace = vi.fn();
@@ -51,10 +53,11 @@ function serverCampaign(over: Partial<Campaign> = {}): Campaign {
     rewardPerUser: 700,
     targetViewers: 1_000,
     commissionPercent: 30,
-    paidAt: null,
-    status: "AWAITING_PAYMENT",
+    status: "PENDING",
     createdAt: "2026-09-28T10:00:00Z",
     thumbnailUrl: null,
+    rewardKind: "MONEY",
+    voucher: null,
     ...over,
   };
 }
@@ -85,25 +88,10 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-describe("New campaign wizard — pricing and payment", () => {
-  it("creates in VIEWERS mode, then pays on the final step", async () => {
+describe("New campaign wizard — pricing and submission", () => {
+  it("creates in VIEWERS mode, then shows that it waits for approval", async () => {
     vi.spyOn(platformSettingsApi, "get").mockResolvedValue(settings);
     const create = vi.spyOn(companyApi, "create").mockResolvedValue(serverCampaign());
-    const pay = vi.spyOn(companyApi, "pay").mockResolvedValue({
-      campaign: serverCampaign({ status: "PENDING", paidAt: "2026-09-28T10:01:00Z" }),
-      payment: {
-        id: 1,
-        campaignId: 77,
-        campaignTitle: "Хэрэглэгчийн судалгаа",
-        amount: 1_000_000,
-        provider: "SIMULATED",
-        status: "PAID",
-        reference: "UZ-20260928-77",
-        createdAt: "2026-09-28T10:01:00Z",
-        paidAt: "2026-09-28T10:01:00Z",
-      },
-    });
-
     await toBudgetStep();
     const reward = await screen.findByLabelText(/Нэг үзэгчид олгох урамшуулал/);
     expect(reward).toHaveValue("700");
@@ -137,15 +125,11 @@ describe("New campaign wizard — pricing and payment", () => {
       },
     ]);
 
-    // Payment step: invoice from the server's campaign, no Back/Next bar.
-    expect(await screen.findByText("Туршилтын горим: одоогоор бодит төлбөр хийгдэхгүй"))
-      .toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Буцах/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Дараах" })).not.toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole("button", { name: "Төлөх" }));
-    expect(pay).toHaveBeenCalledWith(77);
-    expect(await screen.findByText("Төлбөр амжилттай төлөгдлөө")).toBeInTheDocument();
+    // Last step: the campaign is in the moderation queue; nothing to pay here, no Back/Next bar.
+    expect(await screen.findByText("Судалгаа шалгалтад илгээгдлээ")).toBeInTheDocument();
+    for (const name of [/Буцах/, "Дараах", "Төлөх"]) {
+      expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+    }
     expect(screen.getByRole("link", { name: "Судалгаа руу очих" })).toHaveAttribute(
       "href",
       "/campaigns/77",
@@ -173,8 +157,8 @@ describe("New campaign wizard — pricing and payment", () => {
     const body = create.mock.calls[0][0] as CreateCampaignBody & Record<string, unknown>;
     expect(body).toMatchObject({ totalBudget: 1_000_000, rewardPerUser: 500 });
     expect(body).not.toHaveProperty("targetViewers");
-    // The invoice uses the server-returned amount.
-    expect(await screen.findByText(formatTugrik(999_570))).toBeInTheDocument();
+    // The last step shows the server-returned amount.
+    expect(await screen.findByText(`Нийт дүн: ${formatTugrik(999_570)}`)).toBeInTheDocument();
   });
 
   it("sends a rating question with no typed options", async () => {
@@ -349,5 +333,72 @@ describe("New campaign wizard — a quiz about the video", () => {
     await userEvent.click(next()); // → survey
     await userEvent.click(screen.getByRole("combobox", { name: "Хариултын төрөл" }));
     expect(screen.queryByRole("option", { name: /Зөв хариулттай/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("New campaign wizard — voucher rewards", () => {
+  const inTwoMonths = marketDay(60);
+
+  async function describeVoucher() {
+    await userEvent.type(screen.getByLabelText("Тасалбараар юу өгөх вэ"), "1 кофе үнэгүй");
+    fireEvent.change(screen.getByLabelText("Хэдийг хүртэл хүчинтэй"), { target: { value: inTwoMonths } });
+  }
+
+  it("creates a voucher-only campaign with a count and no money at all", async () => {
+    vi.spyOn(platformSettingsApi, "get").mockResolvedValue(settings);
+    const create = vi.spyOn(companyApi, "create").mockResolvedValue(aVoucherCampaign({ status: "PENDING" }));
+    await toBudgetStep();
+
+    await userEvent.click(screen.getByRole("radio", { name: "Зөвхөн тасалбар" }));
+    expect(screen.queryByLabelText(/Нийт төсөв/)).not.toBeInTheDocument();
+    expect(next()).toBeDisabled();
+    await describeVoucher();
+    const count = screen.getByLabelText(/Хэдэн тасалбар/);
+    await userEvent.clear(count);
+    await userEvent.type(count, "200");
+    await budgetToReview();
+    expect(screen.getByText("Тасалбарын тоо").nextSibling).toHaveTextContent("200");
+    expect(screen.queryByText("Төлөх дүн")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Үүсгэх" }));
+
+    const body = create.mock.calls[0][0];
+    expect(body).toMatchObject({
+      rewardKind: "VOUCHER",
+      targetViewers: 200,
+      voucher: { title: "1 кофе үнэгүй", terms: "", validUntil: inTwoMonths },
+    });
+    expect(body).not.toHaveProperty("totalBudget");
+    expect(body).not.toHaveProperty("rewardPerUser");
+    expect(await screen.findByText("Нийт дүн: 200 тасалбар")).toBeInTheDocument();
+  });
+
+  it("sends the budget and the voucher together when both are given", async () => {
+    vi.spyOn(platformSettingsApi, "get").mockResolvedValue(settings);
+    const create = vi.spyOn(companyApi, "create").mockResolvedValue(serverCampaign());
+    await toBudgetStep();
+
+    await userEvent.click(screen.getByRole("radio", { name: "Мөнгө + тасалбар" }));
+    await screen.findByLabelText(/Нийт төсөв/);
+    expect(next()).toBeDisabled();
+    await describeVoucher();
+    await budgetToReview();
+    await userEvent.click(screen.getByRole("button", { name: "Үүсгэх" }));
+
+    expect(create.mock.calls[0][0]).toMatchObject({
+      rewardKind: "MONEY_AND_VOUCHER",
+      totalBudget: 1_000_000,
+      targetViewers: 1_000,
+      voucher: { title: "1 кофе үнэгүй" },
+    });
+  });
+
+  it("needs no commission settings for a voucher-only campaign", async () => {
+    vi.spyOn(platformSettingsApi, "get").mockRejectedValue(new Error("x"));
+    await toBudgetStep();
+
+    await userEvent.click(screen.getByRole("radio", { name: "Зөвхөн тасалбар" }));
+    await describeVoucher();
+
+    expect(next()).toBeEnabled();
   });
 });

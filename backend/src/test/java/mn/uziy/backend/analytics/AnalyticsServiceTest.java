@@ -56,7 +56,6 @@ class AnalyticsServiceTest {
         c.setTotalBudget(total);
         c.setRemainingBudget(remaining);
         c.setTargetViewers(target);
-        c.setPaidAt(OffsetDateTime.parse("2026-10-01T00:00:00Z"));
         return c;
     }
 
@@ -128,11 +127,10 @@ class AnalyticsServiceTest {
     }
 
     @Test
-    void anUnpaidCampaignHasSpentNothing() {
-        CampaignEntity unpaid = campaign(1, 10_000, 10_000, 10);
-        unpaid.setStatus(CampaignStatus.AWAITING_PAYMENT);
-        unpaid.setPaidAt(null);
-        owns(unpaid);
+    void aCampaignWaitingForApprovalHasSpentNothing() {
+        CampaignEntity waiting = campaign(1, 10_000, 10_000, 10);
+        waiting.setStatus(CampaignStatus.PENDING);
+        owns(waiting);
 
         assertThat(service.analytics(COMPANY, 30, null).campaigns().get(0).spent()).isZero();
     }
@@ -372,6 +370,15 @@ class AnalyticsServiceTest {
         assertThat(p.remainingResponses()).isEqualTo(4);
         assertThat(p.responsesLast7Days()).isEqualTo(14);
         assertThat(p.daysLeft()).isEqualTo(2);
+    }
+
+    @Test
+    void aVoucherCampaignCountsItsVouchersBecauseItMayHaveNoBudget() {
+        CampaignEntity c = campaign(1, 10_000, 4_000, 10);
+        c.setVouchersLeft(3);
+        owns(c);
+
+        assertThat(service.analytics(COMPANY, 30, null).campaigns().get(0).remainingResponses()).isEqualTo(3);
     }
 
     @Test

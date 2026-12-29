@@ -2,7 +2,6 @@ import type { BadgeTone } from "@uziy/ui";
 import type { CampaignStatus } from "./api";
 
 const CAMPAIGN_STATUS_LABEL: Record<CampaignStatus, string> = {
-  AWAITING_PAYMENT: "Төлбөр хүлээгдэж буй",
   PENDING: "Хянагдаж буй",
   ACTIVE: "Идэвхтэй",
   PAUSED: "Түр зогсоосон",
@@ -11,7 +10,6 @@ const CAMPAIGN_STATUS_LABEL: Record<CampaignStatus, string> = {
 };
 
 const CAMPAIGN_STATUS_TONE: Record<CampaignStatus, BadgeTone> = {
-  AWAITING_PAYMENT: "warning",
   PENDING: "info",
   ACTIVE: "success",
   PAUSED: "neutral",
@@ -27,6 +25,7 @@ export function campaignStatusTone(status: CampaignStatus): BadgeTone {
   return CAMPAIGN_STATUS_TONE[status] ?? "neutral";
 }
 
-export function isCampaignPaid(status: CampaignStatus): boolean {
-  return status !== "AWAITING_PAYMENT";
+/** Approved at some point, so its budget is really in play (PENDING waits for the admin, REJECTED never ran). */
+export function isCampaignApproved(status: CampaignStatus): boolean {
+  return status !== "PENDING" && status !== "REJECTED";
 }

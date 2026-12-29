@@ -31,6 +31,10 @@ import org.junit.jupiter.api.Test;
 
 class ViewerServiceTest {
 
+    private static final java.time.Clock CLOCK =
+            java.time.Clock.fixed(java.time.Instant.parse("2026-12-26T10:00:00Z"), java.time.ZoneOffset.UTC);
+    private static final java.time.LocalDate TODAY = java.time.LocalDate.of(2026, 12, 26);
+
     private final UserRepository users = mock(UserRepository.class);
     private final CampaignRepository campaigns = mock(CampaignRepository.class);
     private final SurveyQuestionRepository questions = mock(SurveyQuestionRepository.class);
@@ -41,7 +45,7 @@ class ViewerServiceTest {
 
     private final ViewerServiceImpl service = new ViewerServiceImpl(users, campaigns, questions, views,
             new mn.uziy.backend.auth.MeMapper(), new FeedItemMapper(), new QuestionMapper(),
-            new ViewHistoryMapper(), priorCompletions);
+            new ViewHistoryMapper(), priorCompletions, CLOCK);
 
     private final UserEntity viewer = viewer();
 
@@ -73,7 +77,7 @@ class ViewerServiceTest {
     @Test
     void feedReturnsMatchingCampaignsWithCompanyNames() {
         when(users.findById(42L)).thenReturn(Optional.of(viewer));
-        when(campaigns.findFeedFor(42L, TargetGender.MALE, 26, "Улаанбаатар"))
+        when(campaigns.findFeedFor(42L, TargetGender.MALE, 26, "Улаанбаатар", TODAY))
                 .thenReturn(List.of(sampleCampaign(1)));
         UserEntity company = new UserEntity();
         company.setId(500L);
@@ -93,7 +97,7 @@ class ViewerServiceTest {
     @Test
     void feedLeavesOutCampaignsEarnedUnderADeletedAccountOfTheSameNumber() {
         when(users.findById(42L)).thenReturn(Optional.of(viewer));
-        when(campaigns.findFeedFor(42L, TargetGender.MALE, 26, "Улаанбаатар"))
+        when(campaigns.findFeedFor(42L, TargetGender.MALE, 26, "Улаанбаатар", TODAY))
                 .thenReturn(List.of(sampleCampaign(1), sampleCampaign(2)));
         when(priorCompletions.inheritedCampaignIds(42L)).thenReturn(Set.of(2L));
 
@@ -114,7 +118,7 @@ class ViewerServiceTest {
     @Test
     void feedReturnsEmptyListWhenNoCampaignsMatch() {
         when(users.findById(42L)).thenReturn(Optional.of(viewer));
-        when(campaigns.findFeedFor(anyLong(), any(), anyInt(), anyString())).thenReturn(List.of());
+        when(campaigns.findFeedFor(anyLong(), any(), anyInt(), anyString(), any())).thenReturn(List.of());
         when(users.findAllById(List.of())).thenReturn(List.of());
         assertThat(service.feed(42L)).isEmpty();
     }

@@ -12,7 +12,7 @@ public interface RewardService {
      *   <li>Conditionally decrement the campaign's remaining_budget.
      *       (Skips if paused, budget too low, or another request beat us.)</li>
      *   <li>Insert view_history + survey_responses.</li>
-     *   <li>Credit the viewer's balance.</li>
+     *   <li>Credit the viewer's balance and/or hand out the campaign's voucher.</li>
      * </ol>
      *
      * SERIALIZABLE isolation prevents concurrent submissions from both

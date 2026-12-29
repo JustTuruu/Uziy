@@ -17,6 +17,7 @@ import static org.mockito.Mockito.when;
 import java.lang.reflect.RecordComponent;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.List;
@@ -28,6 +29,7 @@ import mn.uziy.backend.domain.CampaignEntity;
 import mn.uziy.backend.domain.CampaignRepository;
 import mn.uziy.backend.domain.CampaignStatus;
 import mn.uziy.backend.domain.PlatformSettingsRepository;
+import mn.uziy.backend.domain.RewardKind;
 import mn.uziy.backend.domain.SurveyQuestionEntity;
 import mn.uziy.backend.domain.SurveyQuestionRepository;
 import mn.uziy.backend.domain.TargetGender;
@@ -115,7 +117,6 @@ class CampaignServiceTest {
             assertThat(dto.id()).isEqualTo(1L);
             assertThat(dto.targetViewers()).isEqualTo(1000);
             assertThat(dto.commissionPercent()).isEqualTo(30);
-            assertThat(dto.paidAt()).isNull();
         }
 
         @Test
@@ -139,14 +140,14 @@ class CampaignServiceTest {
     class Create {
 
         @Test
-        void viewersMode1000000For1000ViewersSavesC1000R700InAwaitingPayment() {
+        void viewersMode1000000For1000ViewersSavesC1000R700InTheModerationQueue() {
             AtomicReference<CampaignEntity> saved = captureSave();
             CampaignDto dto = campaignSvc.create(companyId, viewers(1_000));
 
             assertThat(dto.id()).isEqualTo(77L);
             CampaignEntity c = saved.get();
-            assertThat(c.getStatus()).isEqualTo(CampaignStatus.AWAITING_PAYMENT);
-            assertThat(dto.status()).isEqualTo(CampaignStatus.AWAITING_PAYMENT);
+            assertThat(c.getStatus()).isEqualTo(CampaignStatus.PENDING);
+            assertThat(dto.status()).isEqualTo(CampaignStatus.PENDING);
             assertThat(c.getCompanyId()).isEqualTo(500L);
             assertThat(c.getTotalBudget()).isEqualTo(1_000_000.0);
             assertThat(c.getRemainingBudget()).isEqualTo(1_000_000.0);
@@ -154,7 +155,6 @@ class CampaignServiceTest {
             assertThat(c.getRewardPerUser()).isEqualTo(700.0);
             assertThat(c.getTargetViewers()).isEqualTo(1000);
             assertThat(c.getCommissionPercent()).isEqualTo(30);
-            assertThat(c.getPaidAt()).isNull();
             assertThat(dto.targetViewers()).isEqualTo(1000);
             assertThat(dto.commissionPercent()).isEqualTo(30);
             verify(events).publish(new CampaignCreated(77L, 500L));
@@ -190,7 +190,7 @@ class CampaignServiceTest {
             assertThat(c.getTargetViewers()).isEqualTo(1398);
             assertThat(c.getTotalBudget()).isEqualTo(999_570.0);
             assertThat(c.getRemainingBudget()).isEqualTo(999_570.0);
-            assertThat(dto.status()).isEqualTo(CampaignStatus.AWAITING_PAYMENT);
+            assertThat(dto.status()).isEqualTo(CampaignStatus.PENDING);
         }
 
         @Test
@@ -362,7 +362,7 @@ class CampaignServiceTest {
             assertThat(saved.get().getVideoUrl()).isEqualTo("");
             assertThat(saved.get().getCostPerView()).isEqualTo(400.0);   // 200,000 / 500
             assertThat(saved.get().getRewardPerUser()).isEqualTo(280.0); // 70 %
-            assertThat(saved.get().getStatus()).isEqualTo(CampaignStatus.AWAITING_PAYMENT);
+            assertThat(saved.get().getStatus()).isEqualTo(CampaignStatus.PENDING);
         }
 
         @Test
@@ -414,12 +414,8 @@ class CampaignServiceTest {
         @ParameterizedTest
         @CsvSource({
                 "PENDING, ACTIVE",           // would skip moderation
-                "AWAITING_PAYMENT, ACTIVE",  // would skip payment + moderation
-                "AWAITING_PAYMENT, PENDING", // would skip payment
-                "AWAITING_PAYMENT, PAUSED",
                 "PENDING, PAUSED",
                 "ACTIVE, PENDING",
-                "ACTIVE, AWAITING_PAYMENT",
                 "ACTIVE, REJECTED",
                 "ACTIVE, ACTIVE",
                 "COMPLETED, ACTIVE",
@@ -470,6 +466,91 @@ class CampaignServiceTest {
             HttpFailure ex = assertFailsWithHttp(
                     () -> campaignSvc.setStatus(companyId, 1L, CampaignStatus.PAUSED));
             assertThat(ex.statusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        }
+    }
+
+    // ------- voucher rewards -------------------------------------------------
+
+    @Nested
+    class Vouchers {
+
+        private static final LocalDate TODAY = LocalDate.of(2026, 10, 1);
+        private final CreateCampaignReq.NewVoucher coffee =
+                new CreateCampaignReq.NewVoucher(" 1 кофе үнэгүй ", " ", TODAY.plusDays(60));
+
+        private CreateCampaignReq req(RewardKind kind, CreateCampaignReq.NewVoucher voucher,
+                                      Double budget, Integer viewers, Double reward) {
+            return new CreateCampaignReq("Кофе", null, false, null, null, 18, 45, null, budget, viewers, reward,
+                    List.of(new CreateCampaignReq.NewQuestion("P", "TEXT")), kind, voucher);
+        }
+
+        @Test
+        void voucherOnlyNeedsNoMoneyAndGivesOneVoucherPerViewer() {
+            var saved = captureSave();
+
+            CampaignDto dto = campaignSvc.create(companyId, req(RewardKind.VOUCHER, coffee, null, 200, null));
+
+            assertThat(dto.voucher()).isEqualTo(new VoucherOfferDto("1 кофе үнэгүй", null, TODAY.plusDays(60), 200));
+            assertThat(dto.totalBudget()).isZero();
+            assertThat(dto.rewardPerUser()).isZero();
+            assertThat(dto.commissionPercent()).isNull();
+            assertThat(dto.targetViewers()).isEqualTo(200);
+            assertThat(saved.get().getRewardKind()).isEqualTo(RewardKind.VOUCHER);
+        }
+
+        @Test
+        void moneyAndVoucherIsPricedAsUsualAndCountsAVoucherForEveryViewer() {
+            captureSave();
+
+            CampaignDto dto = campaignSvc.create(companyId,
+                    req(RewardKind.MONEY_AND_VOUCHER, coffee, 1_000_000.0, null, 500.0));
+
+            assertThat(dto.rewardPerUser()).isEqualTo(500.0);
+            assertThat(dto.targetViewers()).isEqualTo(1398);
+            assertThat(dto.voucher().left()).isEqualTo(1398);
+        }
+
+        @Test
+        void moneyIsTheDefaultAndCarriesNoVoucher() {
+            captureSave();
+
+            CampaignDto dto = campaignSvc.create(companyId, req(null, null, 1_000_000.0, 1_000, null));
+
+            assertThat(dto.rewardKind()).isEqualTo(RewardKind.MONEY);
+            assertThat(dto.voucher()).isNull();
+        }
+
+        @Test
+        void aMismatchBetweenTheKindAndWhatWasSentIsRefused() {
+            assertBadRequest(VoucherOfferRule.OFFER_NOT_EXPECTED,
+                    () -> campaignSvc.create(companyId, req(RewardKind.MONEY, coffee, 1_000_000.0, 1_000, null)));
+            assertBadRequest(VoucherOfferRule.OFFER_REQUIRED,
+                    () -> campaignSvc.create(companyId, req(RewardKind.VOUCHER, null, null, 200, null)));
+            assertBadRequest(VoucherOfferRule.NO_MONEY,
+                    () -> campaignSvc.create(companyId, req(RewardKind.VOUCHER, coffee, 1_000.0, 200, null)));
+            verify(campaigns, never()).save(any());
+        }
+
+        @Test
+        void aVoucherOnlyCampaignNeedsASaneCount() {
+            for (Integer count : Arrays.asList(null, 0, -1, VoucherOfferRule.MAX_VOUCHERS + 1)) {
+                assertBadRequest(VoucherOfferRule.COUNT,
+                        () -> campaignSvc.create(companyId, req(RewardKind.VOUCHER, coffee, null, count, null)));
+            }
+        }
+
+        @ParameterizedTest
+        @CsvSource({"6, false", "7, true", "730, true", "731, false"})
+        void theVoucherMustStayUsableForAWhileButNotForever(int daysAhead, boolean accepted) {
+            captureSave();
+            var voucher = new CreateCampaignReq.NewVoucher("Кофе", null, TODAY.plusDays(daysAhead));
+            Runnable create = () -> campaignSvc.create(companyId, req(RewardKind.VOUCHER, voucher, null, 200, null));
+            if (accepted) {
+                create.run();
+                verify(campaigns).save(any());
+            } else {
+                assertBadRequest(VoucherOfferRule.VALIDITY, create);
+            }
         }
     }
 }

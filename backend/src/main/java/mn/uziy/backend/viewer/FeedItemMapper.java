@@ -11,7 +11,7 @@ public class FeedItemMapper {
     public FeedItemDto toGuestDto(CampaignEntity c, String companyName) {
         FeedItemDto full = toDto(c, companyName);
         return new FeedItemDto(full.id(), full.title(), "", full.thumbnailUrl(),
-                full.durationSeconds(), full.hasVideo(), full.rewardPerUser(), full.companyName());
+                full.durationSeconds(), full.hasVideo(), full.rewardPerUser(), full.companyName(), full.voucherTitle());
     }
 
     public FeedItemDto toDto(CampaignEntity c, String companyName) {
@@ -23,6 +23,7 @@ public class FeedItemMapper {
                 c.getDurationSeconds(),
                 c.hasVideo(),
                 c.getRewardPerUser(),
-                companyName);
+                companyName,
+                c.getVoucherTitle());
     }
 }

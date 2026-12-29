@@ -6,13 +6,11 @@ import type { CampaignStatus } from "./api";
  * in both the company and the admin panels, and which status changes a
  * company may make itself.
  *
- * Lifecycle: create → AWAITING_PAYMENT → (company pays) → PENDING (paid,
- * awaiting admin moderation) → ACTIVE | REJECTED. After that the company can
+ * Lifecycle: create → PENDING (awaiting admin moderation) → ACTIVE | REJECTED. After that the company can
  * pause / resume / complete; everything else is admin-only.
  */
 
 const CAMPAIGN_STATUS_LABEL: Record<CampaignStatus, string> = {
-  AWAITING_PAYMENT: "Төлбөр хүлээгдэж буй",
   PENDING: "Хянагдаж буй",
   ACTIVE: "Идэвхтэй",
   PAUSED: "Түр зогсоосон",
@@ -21,7 +19,6 @@ const CAMPAIGN_STATUS_LABEL: Record<CampaignStatus, string> = {
 };
 
 const CAMPAIGN_STATUS_TONE: Record<CampaignStatus, BadgeTone> = {
-  AWAITING_PAYMENT: "warning",
   PENDING: "info",
   ACTIVE: "success",
   PAUSED: "neutral",
@@ -57,16 +54,13 @@ export function companyStatusTransitions(
   return COMPANY_TRANSITIONS[from] ?? [];
 }
 
-/** A campaign whose money has been received (paid or legacy pre-payment). */
-export function isCampaignPaid(status: CampaignStatus): boolean {
-  return status !== "AWAITING_PAYMENT";
+/** Approved at some point, so its budget is really in play (PENDING waits for the admin, REJECTED never ran). */
+export function isCampaignApproved(status: CampaignStatus): boolean {
+  return status !== "PENDING" && status !== "REJECTED";
 }
 
 /** Statuses in which the company may still set its own cover image (mirrors the backend rule). */
-const COVER_EDITABLE: ReadonlySet<CampaignStatus> = new Set([
-  "AWAITING_PAYMENT",
-  "PENDING",
-]);
+const COVER_EDITABLE: ReadonlySet<CampaignStatus> = new Set(["PENDING"]);
 
 /**
  * The cover is part of what the admin approves, so the company may change it
@@ -75,6 +69,10 @@ const COVER_EDITABLE: ReadonlySet<CampaignStatus> = new Set([
 export function canEditCover(status: CampaignStatus): boolean {
   return COVER_EDITABLE.has(status);
 }
+
+/** What a company reads while its campaign waits: the payment is settled with Uziy, not in the app. */
+export const WAITING_FOR_APPROVAL =
+  "Төлбөрөө Uziy-тэй тохирсны дагуу шилжүүлнэ. Төлбөр орж, админ шалгаж баталгаажуулсны дараа судалгаа идэвхжинэ.";
 
 /** Asked in a dialog before a campaign is finished for good (a COMPLETED campaign cannot be resumed). */
 export const COMPLETE_CONFIRM = {

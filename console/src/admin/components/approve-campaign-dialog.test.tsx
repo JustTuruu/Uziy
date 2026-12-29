@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { aCampaign } from "@shared/test/fixtures";
+import { aCampaign, aVoucherCampaign } from "@shared/test/fixtures";
 import { platformSettingsApi } from "@admin/lib/api";
 import { formatTugrik } from "@admin/lib/utils";
 import { ApproveCampaignDialog } from "./approve-campaign-dialog";
@@ -60,6 +60,27 @@ describe("ApproveCampaignDialog", () => {
 
     expect(screen.getByText(/1–90%/)).toBeInTheDocument();
     expect(confirm()).toBeDisabled();
+  });
+
+  it("approves a voucher-only campaign without a percentage: there is no money to split", async () => {
+    const onApprove = vi.fn();
+    render(
+      <ApproveCampaignDialog campaign={aVoucherCampaign()} busy={false} onApprove={onApprove} onCancel={() => {}} />,
+    );
+
+    expect(screen.queryByLabelText("Энэ судалгааны шимтгэл (%)")).not.toBeInTheDocument();
+    expect(screen.getByText(/200 тасалбар олгоно \(1 кофе үнэгүй\)/)).toBeInTheDocument();
+    await userEvent.click(confirm());
+    expect(onApprove).toHaveBeenCalledWith(undefined);
+    expect(platformSettingsApi.get).not.toHaveBeenCalled();
+  });
+
+  it("still asks for the percentage when a voucher comes on top of money", () => {
+    const both = { ...paid, rewardKind: "MONEY_AND_VOUCHER" as const, voucher: aVoucherCampaign().voucher };
+    render(<ApproveCampaignDialog campaign={both} busy={false} onApprove={() => {}} onCancel={() => {}} />);
+
+    expect(percentField()).toHaveValue("30");
+    expect(screen.getByText(/«1 кофе үнэгүй» тасалбар авна/)).toBeInTheDocument();
   });
 
   it("stays closed without a campaign", () => {

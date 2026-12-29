@@ -1,9 +1,11 @@
 package mn.uziy.backend.viewer;
 
+import java.time.Clock;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import mn.uziy.backend.common.ConflictException;
+import mn.uziy.backend.common.MarketCalendar;
 import mn.uziy.backend.common.Messages;
 import mn.uziy.backend.common.NotFoundException;
 import mn.uziy.backend.common.event.DomainEventPublisher;
@@ -18,6 +20,8 @@ import mn.uziy.backend.domain.UserRepository;
 import mn.uziy.backend.domain.ViewHistoryEntity;
 import mn.uziy.backend.domain.ViewHistoryRepository;
 import mn.uziy.backend.rejoin.PriorCompletions;
+import mn.uziy.backend.voucher.VoucherDto;
+import mn.uziy.backend.voucher.VoucherIssuer;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,11 +42,16 @@ public class RewardServiceImpl implements RewardService {
     private final DomainEventPublisher events;
     private final AnswerValidator answerValidator;
     private final PriorCompletions priorCompletions;
+    private final VoucherIssuer vouchers;
+    private final Clock clock;
 
     public RewardServiceImpl(UserRepository users, CampaignRepository campaigns,
                              SurveyQuestionRepository questions, ViewHistoryRepository history,
                              SurveyResponseRepository responses, DomainEventPublisher events,
-                             AnswerValidator answerValidator, PriorCompletions priorCompletions) {
+                             AnswerValidator answerValidator, PriorCompletions priorCompletions,
+                             VoucherIssuer vouchers, Clock clock) {
+        this.vouchers = vouchers;
+        this.clock = clock;
         this.priorCompletions = priorCompletions;
         this.answerValidator = answerValidator;
         this.events = events;
@@ -70,6 +79,10 @@ public class RewardServiceImpl implements RewardService {
             // Same answer as for a campaign that does not exist: the audience rule is not for viewers to probe.
             throw new NotFoundException(NOT_AVAILABLE);
         }
+        if (campaign.voucherExpiredOn(MarketCalendar.today(clock))) {
+            // Answering for a voucher that can no longer be used would be answering for nothing.
+            throw new NotFoundException(NOT_AVAILABLE);
+        }
         List<SurveyQuestionEntity> campaignQuestions = questions.findAllByCampaignIdOrderByPosition(campaign.getId());
         answerValidator.validate(campaignQuestions, answers);
 
@@ -86,11 +99,14 @@ public class RewardServiceImpl implements RewardService {
         recordAnswers(view.getId(), campaignQuestions, answers);
 
         // Atomic credit: never a read-modify-write of the balance.
-        users.addBalance(userId, campaign.getRewardPerUser());
+        if (campaign.getRewardKind().paysMoney()) {
+            users.addBalance(userId, campaign.getRewardPerUser());
+        }
+        VoucherDto voucher = vouchers.issueFor(campaign, userId).orElse(null);
         double newBalance = users.currentBalance(userId).orElseThrow(() -> new NotFoundException(Messages.USER_NOT_FOUND));
 
         events.publish(new RewardGranted(userId, campaign.getId(), campaign.getRewardPerUser()));
-        return new RewardResult(campaign.getRewardPerUser(), newBalance);
+        return new RewardResult(campaign.getRewardPerUser(), newBalance, voucher);
     }
 
     /** Stores the non-empty answers; the validator already vouched for them. */

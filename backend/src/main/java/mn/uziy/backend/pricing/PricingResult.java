@@ -16,6 +16,11 @@ public record PricingResult(
         long unused,
         @Nullable PricingError error) {
 
+    /** A campaign that rewards with vouchers alone: it reaches {@code viewers} people and moves no money. */
+    public static PricingResult withoutMoney(long viewers) {
+        return new PricingResult(PricingMode.VIEWERS, 0, viewers, 0, 0, 0, 0, 0, 0, 0, null);
+    }
+
     public boolean ok() {
         return error == null;
     }

@@ -8,14 +8,14 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import org.jspecify.annotations.Nullable;
 
 /**
  * A company's ad campaign.
  *
- * <p>Lifecycle (V5): created → AWAITING_PAYMENT → (company pays) → PENDING
- * (= paid, awaiting admin moderation) → ACTIVE | REJECTED. Afterwards the
+ * <p>Lifecycle (V24): created → PENDING (awaiting admin moderation) → ACTIVE | REJECTED. Afterwards the
  * company may toggle ACTIVE ⇄ PAUSED and end with COMPLETED.
  */
 @Entity
@@ -68,9 +68,9 @@ public class CampaignEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    private CampaignStatus status = CampaignStatus.AWAITING_PAYMENT;
+    private CampaignStatus status = CampaignStatus.PENDING;
 
-    /** N — how many viewers the paid budget buys. V5 backfilled pre-existing rows as floor(total / cost). */
+    /** N — how many viewers the budget buys. V5 backfilled pre-existing rows as floor(total / cost). */
     @Column(name = "target_viewers")
     private Integer targetViewers;
 
@@ -78,13 +78,27 @@ public class CampaignEntity {
     @Column(name = "commission_percent")
     private Integer commissionPercent;
 
-    /** When the company paid (AWAITING_PAYMENT → PENDING). */
-    @Column(name = "paid_at")
-    private OffsetDateTime paidAt;
-
     /** false → survey-only campaign (viewer answers survey directly). */
     @Column(name = "has_video", nullable = false)
     private boolean hasVideo = true;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "reward_kind", nullable = false, length = 20)
+    private RewardKind rewardKind = RewardKind.MONEY;
+
+    /** The voucher offer (V25); all null when the campaign gives none. The terms are optional. */
+    @Column(name = "voucher_title", length = 80)
+    private String voucherTitle;
+
+    @Column(name = "voucher_terms", length = 300)
+    private String voucherTerms;
+
+    /** Last calendar day (Ulaanbaatar) a voucher can be used. */
+    @Column(name = "voucher_valid_until")
+    private LocalDate voucherValidUntil;
+
+    @Column(name = "vouchers_left")
+    private Integer vouchersLeft;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt = OffsetDateTime.now();
@@ -146,11 +160,28 @@ public class CampaignEntity {
     public @Nullable Integer getCommissionPercent() { return commissionPercent; }
     public void setCommissionPercent(@Nullable Integer commissionPercent) { this.commissionPercent = commissionPercent; }
 
-    public @Nullable OffsetDateTime getPaidAt() { return paidAt; }
-    public void setPaidAt(@Nullable OffsetDateTime paidAt) { this.paidAt = paidAt; }
-
     public boolean hasVideo() { return hasVideo; }
     public void setHasVideo(boolean hasVideo) { this.hasVideo = hasVideo; }
+
+    public RewardKind getRewardKind() { return rewardKind; }
+    public void setRewardKind(RewardKind rewardKind) { this.rewardKind = rewardKind; }
+
+    public @Nullable String getVoucherTitle() { return voucherTitle; }
+    public void setVoucherTitle(@Nullable String voucherTitle) { this.voucherTitle = voucherTitle; }
+
+    public @Nullable String getVoucherTerms() { return voucherTerms; }
+    public void setVoucherTerms(@Nullable String voucherTerms) { this.voucherTerms = voucherTerms; }
+
+    public @Nullable LocalDate getVoucherValidUntil() { return voucherValidUntil; }
+    public void setVoucherValidUntil(@Nullable LocalDate voucherValidUntil) { this.voucherValidUntil = voucherValidUntil; }
+
+    public @Nullable Integer getVouchersLeft() { return vouchersLeft; }
+    public void setVouchersLeft(@Nullable Integer vouchersLeft) { this.vouchersLeft = vouchersLeft; }
+
+    /** A voucher nobody could use any more; always false for a campaign without one. */
+    public boolean voucherExpiredOn(LocalDate today) {
+        return voucherValidUntil != null && voucherValidUntil.isBefore(today);
+    }
 
     public OffsetDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(OffsetDateTime createdAt) { this.createdAt = createdAt; }

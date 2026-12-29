@@ -6,6 +6,9 @@ import 'package:viewer_app/models/survey_question.dart';
 import 'package:viewer_app/screens/survey/survey_widgets.dart';
 import 'package:viewer_app/services/viewer_service.dart';
 import 'package:viewer_app/widgets/ui.dart';
+import 'package:viewer_app/screens/wallet/voucher_widgets.dart';
+
+import '../../support/voucher_fixtures.dart';
 
 /// Pumps [child] in the real app theme. [reduceMotion] emulates the OS
 /// "reduce motion" setting.
@@ -759,6 +762,36 @@ void main() {
         ),
         findsNothing,
       );
+    });
+
+    testWidgets('a voucher alone is announced without an amount',
+        (tester) async {
+      await _pump(
+        tester,
+        SingleChildScrollView(
+          child: RewardCelebration(
+              reward: 0, voucher: aVoucher(), onContinue: () {}),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(RewardCelebration.voucherTitle), findsOneWidget);
+      expect(find.byType(VoucherCard), findsOneWidget);
+      expect(find.text(RewardCelebration.voucherSubtitle), findsOneWidget);
+      expect(find.textContaining('₮'), findsNothing);
+    });
+
+    testWidgets('money and a voucher are both shown', (tester) async {
+      await _pump(
+        tester,
+        SingleChildScrollView(
+          child: RewardCelebration(
+              reward: 700, voucher: aVoucher(), onContinue: () {}),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(RewardCelebration.title), findsOneWidget);
+      expect(find.text('+700 ₮'), findsOneWidget);
+      expect(find.byType(VoucherCard), findsOneWidget);
     });
 
     testWidgets('formats large rewards with grouping', (tester) async {

@@ -1,22 +1,9 @@
 // Shared with every panel; re-exported so `@/lib/utils` keeps working.
 export { cn, parseIntInput } from "@uziy/ui";
 
-export function formatTugrik(amount: number): string {
-  return new Intl.NumberFormat("mn-MN").format(Math.round(amount)) + " ₮";
-}
+import { formatDate } from "@shared/format";
 
-export function formatNumber(n: number): string {
-  return new Intl.NumberFormat("mn-MN").format(n);
-}
-
-export function formatDate(iso: string | Date): string {
-  const d = typeof iso === "string" ? new Date(iso) : iso;
-  return d.toLocaleDateString("mn-MN", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  });
-}
+export { formatDate, formatDay, formatNumber, formatTugrik } from "@shared/format";
 
 /**
  * Human-readable "N minutes ago" style label. The Mongolian suffix "өмнө"

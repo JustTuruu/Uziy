@@ -332,8 +332,9 @@ void main() {
 
     void phone(WidgetTester tester, {required bool sideways}) {
       tester.view.devicePixelRatio = 3;
-      tester.view.physicalSize =
-          sideways ? const Size(844 * 3, 390 * 3) : const Size(390 * 3, 844 * 3);
+      tester.view.physicalSize = sideways
+          ? const Size(844 * 3, 390 * 3)
+          : const Size(390 * 3, 844 * 3);
       addTearDown(tester.view.reset);
     }
 
@@ -348,8 +349,10 @@ void main() {
       await tester.tap(enter());
       await tester.pump();
 
-      expect(orientations().last,
-          ['DeviceOrientation.landscapeLeft', 'DeviceOrientation.landscapeRight']);
+      expect(orientations().last, [
+        'DeviceOrientation.landscapeLeft',
+        'DeviceOrientation.landscapeRight'
+      ]);
       expect(exit(), findsOneWidget);
       expect(find.byType(WatchProgressButton), findsNothing,
           reason: 'the info panel gives the video the whole screen');

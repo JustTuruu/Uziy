@@ -43,6 +43,11 @@ public final class FieldMessages {
     public static final String OPTION_TOO_LONG = "Хариултын сонголт хэт урт байна";
     public static final String ANSWER_REQUIRED = "Хариултаа сонгоно уу";
 
+    public static final String VOUCHER_TITLE_REQUIRED = "Тасалбараар юу өгөхөө бичнэ үү";
+    public static final String VOUCHER_TITLE_TOO_LONG = "Тасалбарын нэр хэт урт байна";
+    public static final String VOUCHER_TERMS_TOO_LONG = "Тасалбарын нөхцөл хэт урт байна";
+    public static final String VOUCHER_DATE_REQUIRED = "Тасалбар хэдийг хүртэл хүчинтэйг сонгоно уу";
+
     private FieldMessages() {
     }
 }

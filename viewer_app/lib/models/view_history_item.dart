@@ -1,3 +1,5 @@
+import 'reward.dart';
+
 /// Mirrors the backend's `ViewHistoryItemDto` (GET /viewer/history): one
 /// completed view with the reward it paid.
 class ViewHistoryItem {
@@ -7,12 +9,18 @@ class ViewHistoryItem {
   final double rewardPaid;
   final DateTime watchedAt;
 
+  /// The voucher this survey gave; null when it gave none.
+  final String? voucherTitle;
+
+  Reward get reward => Reward(rewardPaid, voucherTitle: voucherTitle);
+
   const ViewHistoryItem({
     required this.campaignId,
     required this.title,
     required this.companyName,
     required this.rewardPaid,
     required this.watchedAt,
+    this.voucherTitle,
   });
 
   factory ViewHistoryItem.fromJson(Map<String, dynamic> json) {
@@ -24,6 +32,7 @@ class ViewHistoryItem {
       // The backend sends an ISO-8601 instant with an offset; show it in the
       // viewer's own time zone.
       watchedAt: DateTime.parse(json['watchedAt'] as String).toLocal(),
+      voucherTitle: Reward.voucherTitleFrom(json['voucherTitle']),
     );
   }
 }

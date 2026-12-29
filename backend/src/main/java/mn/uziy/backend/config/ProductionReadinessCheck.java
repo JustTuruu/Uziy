@@ -70,9 +70,6 @@ public class ProductionReadinessCheck implements ApplicationRunner {
         } else if (phoneHashSecret.getBytes(StandardCharsets.UTF_8).length < MIN_PHONE_HASH_SECRET_BYTES) {
             problems.add("PHONE_HASH_SECRET is shorter than " + MIN_PHONE_HASH_SECRET_BYTES + " bytes");
         }
-        if (props.payments().simulated()) {
-            problems.add("PAYMENTS_SIMULATED=true: campaigns would be \"paid\" without any money");
-        }
         if ("simulated".equals(phoneVerificationProvider)) {
             problems.add("PHONE_VERIFICATION_PROVIDER=simulated: every phone would count as verified without an SMS");
         }

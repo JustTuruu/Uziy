@@ -41,7 +41,7 @@ class ModerationStrategyTest {
     @Test
     void registryReturnsEmptyForNonModerationStatuses() {
         for (CampaignStatus s : List.of(CampaignStatus.PAUSED, CampaignStatus.PENDING,
-                CampaignStatus.COMPLETED, CampaignStatus.AWAITING_PAYMENT)) {
+                CampaignStatus.COMPLETED)) {
             assertThat(registry.find(s)).isEmpty();
         }
     }

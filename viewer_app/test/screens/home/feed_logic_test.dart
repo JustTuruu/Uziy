@@ -276,4 +276,35 @@ void main() {
       expect(splitCampaignTitle('- Багц'), const TitleParts('- Багц'));
     });
   });
+
+  group('vouchers', () {
+    Campaign voucherOnly(int id) => Campaign(
+          id: id,
+          companyName: 'Шинэ Кофе',
+          videoUrl: '',
+          title: 'Кофены судалгаа',
+          durationSeconds: 0,
+          rewardPerUser: 0,
+          hasVideo: false,
+          voucherTitle: '1 кофе үнэгүй',
+        );
+
+    test('are counted beside the money', () {
+      final s = summarizeFeed([_c(reward: 700), voucherOnly(2)]);
+      expect(s.onlyVouchers, isFalse);
+      expect(summaryCaption(s), '1 видео · 1 судалгаа · 1 тасалбар');
+    });
+
+    test('take the place of the money when nothing pays any', () {
+      final s = summarizeFeed([voucherOnly(1), voucherOnly(2)]);
+      expect(s.onlyVouchers, isTrue);
+      expect(voucherCountLabel(s), '2 тасалбар');
+      expect(summaryCaption(s), '2 судалгаа', reason: 'not said twice');
+    });
+
+    test('the screen reader hears the voucher, never a zero amount', () {
+      expect(campaignSemanticLabel(voucherOnly(1)),
+          'Кофены судалгаа. Шинэ Кофе. Судалгаа. Урамшуулал «1 кофе үнэгүй» тасалбар');
+    });
+  });
 }

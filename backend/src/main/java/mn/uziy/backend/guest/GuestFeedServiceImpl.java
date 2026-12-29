@@ -1,8 +1,10 @@
 package mn.uziy.backend.guest;
 
+import java.time.Clock;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import mn.uziy.backend.common.MarketCalendar;
 import mn.uziy.backend.domain.CampaignEntity;
 import mn.uziy.backend.domain.CampaignRepository;
 import mn.uziy.backend.domain.UserEntity;
@@ -18,8 +20,11 @@ public class GuestFeedServiceImpl implements GuestFeedService {
     private final CampaignRepository campaigns;
     private final UserRepository users;
     private final FeedItemMapper mapper;
+    private final Clock clock;
 
-    public GuestFeedServiceImpl(CampaignRepository campaigns, UserRepository users, FeedItemMapper mapper) {
+    public GuestFeedServiceImpl(CampaignRepository campaigns, UserRepository users, FeedItemMapper mapper,
+                                Clock clock) {
+        this.clock = clock;
         this.campaigns = campaigns;
         this.users = users;
         this.mapper = mapper;
@@ -27,7 +32,8 @@ public class GuestFeedServiceImpl implements GuestFeedService {
 
     @Override
     public List<FeedItemDto> sampleFeed() {
-        List<CampaignEntity> sample = campaigns.findPayableNewestFirst(PageRequest.ofSize(SAMPLE_SIZE));
+        List<CampaignEntity> sample = campaigns.findPayableNewestFirst(
+                MarketCalendar.today(clock), PageRequest.ofSize(SAMPLE_SIZE));
         List<Long> companyIds = sample.stream().map(CampaignEntity::getCompanyId).distinct().toList();
         Map<Long, String> companyNames = new HashMap<>();
         for (UserEntity company : users.findAllById(companyIds)) {

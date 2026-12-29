@@ -28,7 +28,6 @@ class CorsConfigTest {
             new AppProperties.Cors(List.of(
                     "http://localhost:3000",
                     "http://localhost:8080")),
-            new AppProperties.Payments(false),
             new AppProperties.Push(false, ""), new AppProperties.ConsoleLogin(false));
 
     private final SecurityConfig config = new SecurityConfig(

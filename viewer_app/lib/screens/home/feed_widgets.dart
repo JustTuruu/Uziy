@@ -5,6 +5,8 @@
 /// import routes/app_router.dart).
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -223,37 +225,27 @@ class EarningsHeroCard extends StatelessWidget {
 
   static const EdgeInsets _padding = EdgeInsets.fromLTRB(20, 18, 16, 20);
 
-  /// Fill, line and inks of the card. Light: a flat forest sheet with white
-  /// ink. Dark: the graphite surface with sage money (owner, 2026-10-21: a big
-  /// sage block was glaring at night). Flat in both — no gradient.
-  static ({Color fill, Color border, Color label, Color money, Color caption})
-      lookIn(AppPalette c) => c.isDark
-          ? (
-              fill: c.surfaceElevated,
-              border: c.border,
-              label: c.textSecondary,
-              money: c.primary,
-              caption: c.textSecondary,
-            )
-          : (
-              fill: c.primary,
-              border: Colors.transparent,
-              label: c.onPrimary,
-              money: c.onPrimary,
-              caption: c.onPrimary.withValues(alpha: 0.8),
-            );
+  /// Fill and inks of the card: a flat forest sheet with white ink, the same
+  /// in light and dark (owner, 2026-12-26). No gradient.
+  static ({Color fill, Color ink, Color caption}) lookIn(AppPalette c) => (
+        fill: c.brandSheet,
+        ink: c.onActionFill,
+        caption: c.onActionFill.withValues(alpha: 0.8),
+      );
 
   @override
   Widget build(BuildContext context) {
     final caption = summaryCaption(summary);
     final look = lookIn(context.colors);
+    final moneyStyle =
+        context.textStyles.moneyLarge.copyWith(color: look.ink, fontSize: 32);
 
     return MergeSemantics(
       child: AppCard(
         padding: EdgeInsets.zero,
         color: look.fill,
         radius: AppRadii.xl,
-        borderColor: look.border,
+        borderColor: Colors.transparent,
         child: LayoutBuilder(
           builder: (context, constraints) {
             final showCoins = showsCoins(
@@ -273,15 +265,17 @@ class EarningsHeroCard extends StatelessWidget {
                           children: [
                             Text(label,
                                 style: context.textStyles.label
-                                    .copyWith(color: look.label)),
+                                    .copyWith(color: look.ink)),
                             const SizedBox(height: 6),
                             FittedBox(
                               fit: BoxFit.scaleDown,
-                              child: AnimatedMoney(
-                                value: summary.totalReward,
-                                style: context.textStyles.moneyLarge
-                                    .copyWith(color: look.money, fontSize: 32),
-                              ),
+                              child: summary.onlyVouchers
+                                  ? Text(voucherCountLabel(summary),
+                                      style: moneyStyle)
+                                  : AnimatedMoney(
+                                      value: summary.totalReward,
+                                      style: moneyStyle,
+                                    ),
                             ),
                             if (caption.isNotEmpty) ...[
                               const SizedBox(height: 8),
@@ -402,7 +396,7 @@ class FeedFilterChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    final ink = selected ? c.onPrimary : c.textSecondary;
+    final ink = selected ? c.onActionFill : c.textSecondary;
     final duration = AppMotion.duration(context, AppDurations.fast);
     return Semantics(
       button: true,
@@ -419,10 +413,10 @@ class FeedFilterChip extends StatelessWidget {
           height: FeedFilterBar.height,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
           decoration: BoxDecoration(
-            color: selected ? c.primary : c.surface,
+            color: selected ? c.actionFill : c.surface,
             borderRadius: AppRadii.brPill,
             border: Border.all(
-              color: selected ? c.primary : c.borderStrong,
+              color: selected ? c.actionFill : c.borderStrong,
             ),
           ),
           alignment: Alignment.center,
@@ -435,7 +429,7 @@ class FeedFilterChip extends StatelessWidget {
                 label,
                 maxLines: 1,
                 style: context.textStyles.label.copyWith(
-                  color: selected ? c.onPrimary : c.textPrimary,
+                  color: selected ? c.onActionFill : c.textPrimary,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                 ),
               ),
@@ -453,11 +447,80 @@ class FeedFilterChip extends StatelessWidget {
 
 /// Artwork, then the publisher with the reward beside it, then the headline.
 /// The entire card is one accessible button (no separate action button).
+///
+/// Normally as tall as its content, with 16:9 artwork. With [fillHeight] it
+/// takes the height it is given and the artwork absorbs the difference, so
+/// the cards of the Home stack can all be the same size
+/// ([stackHeightFor]); there the tagline and the voucher keep to one line.
 class CampaignCard extends StatelessWidget {
-  const CampaignCard({super.key, required this.campaign, required this.onTap});
+  const CampaignCard({
+    super.key,
+    required this.campaign,
+    required this.onTap,
+    this.fillHeight = false,
+  });
 
   final Campaign campaign;
   final VoidCallback onTap;
+  final bool fillHeight;
+
+  static const double radius = 20;
+  static const double _artRatio = 16 / 9;
+  static const double _padding = 16;
+  static const double _titleGap = 12;
+  static const int _maxLines = 2;
+
+  /// Most lines of the tagline / voucher on a [fillHeight] card.
+  static const int _maxLinesInStack = 1;
+
+  /// One height that fits every one of [campaigns] on a card [width] wide:
+  /// 16:9 artwork over the tallest text block among them.
+  static double stackHeightFor(
+      BuildContext context, List<Campaign> campaigns, double width) {
+    final textWidth = width - 2 * _padding;
+    final tallest = campaigns.fold<double>(
+        0, (h, c) => math.max(h, _textHeight(context, c, textWidth)));
+    return width / _artRatio + tallest + 2 * _padding;
+  }
+
+  static double _textHeight(BuildContext context, Campaign c, double width) {
+    final scaler = MediaQuery.textScalerOf(context);
+    double lines(String text, TextStyle style, int maxLines, double width) {
+      final painter = TextPainter(
+        text: TextSpan(
+            text: text, style: DefaultTextStyle.of(context).style.merge(style)),
+        textDirection: Directionality.of(context),
+        textScaler: scaler,
+        maxLines: maxLines,
+      )..layout(maxWidth: width);
+      final height = painter.height;
+      painter.dispose();
+      return height;
+    }
+
+    final title = splitCampaignTitle(c.title);
+    final stacked = stacksReward(width, scaler.scale(14) / 14) &&
+        c.companyName.trim().isNotEmpty;
+    final publisher = math.max(_CompanyAvatar.size,
+        lines(c.companyName, context.textStyles.caption, 1, width));
+    var height = stacked
+        ? publisher + AppSpacing.sm + RewardChip.mediumHeight
+        : math.max(publisher, RewardChip.mediumHeight);
+    height += _titleGap +
+        lines(title.headline, CardTitle.headlineStyle, _maxLines, width);
+    if (title.tagline case final tagline?) {
+      height += AppSpacing.xs +
+          lines(tagline, CardTitle.taglineStyle, _maxLinesInStack, width);
+    }
+    if (c.voucherTitle case final voucher?) {
+      height += AppSpacing.sm +
+          math.max(
+              _VoucherLine.iconSize,
+              lines(voucher, context.textStyles.label, _maxLinesInStack,
+                  width - _VoucherLine.iconSize - AppSpacing.sm));
+    }
+    return height;
+  }
 
   /// Narrowest text column (at 1.0x text) that keeps the publisher and the
   /// reward on one line.
@@ -475,6 +538,11 @@ class CampaignCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = campaign;
     final company = c.companyName.trim();
+    final minorLines = fillHeight ? _maxLinesInStack : _maxLines;
+    final art = ClipRRect(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(radius)),
+      child: _CardArt(campaign: c),
+    );
     return Pressable(
       onTap: onTap,
       scale: 0.985,
@@ -483,21 +551,17 @@ class CampaignCard extends StatelessWidget {
       excludeSemantics: true,
       child: AppCard(
         padding: EdgeInsets.zero,
-        radius: 20,
+        radius: radius,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
+          mainAxisSize: fillHeight ? MainAxisSize.max : MainAxisSize.min,
           children: [
-            ClipRRect(
-              borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(20)),
-              child: AspectRatio(
-                aspectRatio: 16 / 9,
-                child: _CardArt(campaign: c),
-              ),
-            ),
+            if (fillHeight)
+              Expanded(child: art)
+            else
+              AspectRatio(aspectRatio: _artRatio, child: art),
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(_padding),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -524,7 +588,7 @@ class CampaignCard extends StatelessWidget {
                         ),
                       ),
                     ]);
-                    final reward = RewardChip(amount: c.rewardPerUser);
+                    final reward = RewardChip(reward: c.reward);
                     if (stacksReward(constraints.maxWidth,
                         MediaQuery.textScalerOf(context).scale(14) / 14)) {
                       return Column(
@@ -544,8 +608,12 @@ class CampaignCard extends StatelessWidget {
                       reward,
                     ]);
                   }),
-                  const SizedBox(height: 12),
-                  CardTitle(title: c.title),
+                  const SizedBox(height: _titleGap),
+                  CardTitle(title: c.title, taglineLines: minorLines),
+                  if (c.voucherTitle case final voucher?) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    _VoucherLine(title: voucher, maxLines: minorLines),
+                  ],
                 ],
               ),
             ),
@@ -556,12 +624,44 @@ class CampaignCard extends StatelessWidget {
   }
 }
 
+/// What the campaign's voucher gives, under the title: a ticket glyph and
+/// '1 кофе үнэгүй' (the chip above only says that there is one).
+class _VoucherLine extends StatelessWidget {
+  const _VoucherLine({required this.title, required this.maxLines});
+
+  final String title;
+  final int maxLines;
+
+  static const double iconSize = 18;
+
+  @override
+  Widget build(BuildContext context) {
+    final ink = context.colors.primary;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(AppIcons.voucher, size: iconSize, color: ink),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: Text(
+            title,
+            maxLines: maxLines,
+            overflow: TextOverflow.ellipsis,
+            style: context.textStyles.label.copyWith(color: ink),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// Card title: the headline big and bold, the tagline underneath in a
 /// lighter, smaller weight. A title without a separator is just the headline.
 class CardTitle extends StatelessWidget {
-  const CardTitle({super.key, required this.title});
+  const CardTitle({super.key, required this.title, this.taglineLines = 2});
 
   final String title;
+  final int taglineLines;
 
   static const TextStyle headlineStyle = TextStyle(
     fontSize: 20,
@@ -596,7 +696,7 @@ class CardTitle extends StatelessWidget {
           const SizedBox(height: AppSpacing.xs),
           Text(
             tagline,
-            maxLines: 2,
+            maxLines: taglineLines,
             overflow: TextOverflow.ellipsis,
             style: taglineStyle.copyWith(color: context.colors.textSecondary),
           ),
@@ -711,13 +811,15 @@ class _CompanyAvatar extends StatelessWidget {
   final int campaignId;
   final String companyName;
 
+  static const double size = 24;
+
   @override
   Widget build(BuildContext context) {
     final palette = campaignPalette(campaignId);
     return ExcludeSemantics(
       child: Container(
-        width: 24,
-        height: 24,
+        width: size,
+        height: size,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           gradient: LinearGradient(

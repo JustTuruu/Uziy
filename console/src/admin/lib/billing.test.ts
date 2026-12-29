@@ -22,10 +22,11 @@ function campaign(over: Partial<Campaign> = {}): Campaign {
     rewardPerUser: 700,
     targetViewers: 1_000,
     commissionPercent: 30,
-    paidAt: null,
-    status: "AWAITING_PAYMENT",
+    status: "PENDING",
     createdAt: "2026-09-28T10:00:00Z",
     thumbnailUrl: null,
+    rewardKind: "MONEY",
+    voucher: null,
     ...over,
   };
 }
@@ -68,17 +69,13 @@ describe("campaignInvoice", () => {
 });
 
 describe("summarizeCampaignBudgets", () => {
-  it("keeps unpaid campaigns out of spent/remaining and lists them separately", () => {
+  it("counts only approved campaigns: waiting and rejected budgets are not in play", () => {
     const s = summarizeCampaignBudgets([
-      campaign({ id: 1, status: "AWAITING_PAYMENT", totalBudget: 400_000, remainingBudget: 400_000 }),
+      campaign({ id: 1, status: "REJECTED", totalBudget: 400_000, remainingBudget: 400_000 }),
       campaign({ id: 2, status: "ACTIVE", totalBudget: 1_000_000, remainingBudget: 300_000 }),
       campaign({ id: 3, status: "PENDING", totalBudget: 200_000, remainingBudget: 200_000 }),
-      campaign({ id: 4, status: "ACTIVE", totalBudget: 100_000, remainingBudget: 0 }),
+      campaign({ id: 4, status: "PAUSED", totalBudget: 100_000, remainingBudget: 40_000 }),
     ]);
-    expect(s.activeCount).toBe(2);
-    expect(s.awaitingPayment.map((c) => c.id)).toEqual([1]);
-    expect(s.awaitingPaymentTotal).toBe(400_000);
-    expect(s.totalSpent).toBe(700_000 + 100_000);
-    expect(s.totalRemaining).toBe(300_000 + 200_000);
+    expect(s).toEqual({ activeCount: 1, totalSpent: 700_000 + 60_000, totalRemaining: 300_000 + 40_000 });
   });
 });

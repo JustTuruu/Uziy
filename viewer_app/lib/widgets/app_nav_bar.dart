@@ -5,21 +5,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
+import 'liquid_tab_bar.dart';
+import 'nav_glyphs.dart';
 
 /// One destination of [AppNavBar].
 @immutable
 class AppNavItem {
   /// Either [icon] (a Material icon, optionally with a filled [selectedIcon])
-  /// or a custom [glyphBuilder] must be given.
+  /// or one of the app's own [glyph]s must be given.
   const AppNavItem({
     this.icon,
-    this.glyphBuilder,
+    this.glyph,
     required this.label,
     IconData? selectedIcon,
   })  : selectedIcon = selectedIcon ?? icon,
         assert(
-          icon != null || glyphBuilder != null,
-          'AppNavItem needs an icon or a glyphBuilder',
+          icon != null || glyph != null,
+          'AppNavItem needs an icon or a glyph',
         );
 
   /// Icon shown while the destination is not selected (outlined style).
@@ -28,25 +30,26 @@ class AppNavItem {
   /// Icon shown while selected (filled style). Defaults to [icon].
   final IconData? selectedIcon;
 
-  /// Custom-drawn glyph (for icons Material doesn't have). Receives the
-  /// colour to draw in and whether the destination is selected. Takes
-  /// precedence over [icon].
-  final Widget Function(Color color, bool selected)? glyphBuilder;
+  /// Custom-drawn glyph (for icons Material doesn't have). Takes precedence
+  /// over [icon].
+  final NavGlyphKind? glyph;
 
   /// Short Mongolian label, always shown under the icon (and used as the
   /// screen-reader label).
   final String label;
 }
 
-/// Floating, pill-shaped glass bottom navigation bar for the main shell.
+/// Floating glass bottom navigation bar for the main shell.
 ///
-/// Static and fixed: every destination gets an equal slice of the pill, with
-/// its icon on top and its label underneath. The selected destination is
-/// shown in [context.colors.primary] (filled icon); the others in
-/// [context.colors.textSecondary]. Nothing slides or animates.
+/// On iOS 26+ it is the system's own Liquid Glass bar ([LiquidTabBar]).
+/// Everywhere else it is drawn here in the same spirit: a frosted capsule,
+/// every destination an equal slice with its icon on top and its label
+/// underneath, and a soft lens that glides to the selected one. The selected
+/// destination is shown in [context.colors.primary] (filled icon); the others
+/// in [context.colors.textSecondary].
 ///
-/// - Frosted surface (backdrop blur + surface at 80%) with a hairline border
-///   and a deep floating shadow.
+/// - Frosted surface (backdrop blur + translucent surface) with a hairline
+///   border and a deep floating shadow.
 /// - `HapticFeedback.selectionClick` when the selection changes.
 /// - Every item is a >= 44pt button with `selected` semantics.
 /// - Floats [bottomGap] above the bottom edge, respecting the safe area.
@@ -91,6 +94,13 @@ class AppNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     if (items.isEmpty) return const SizedBox.shrink();
     final selected = currentIndex.clamp(0, items.length - 1);
+    if (phoneHasLiquidGlass) {
+      return LiquidTabBar(
+        currentIndex: selected,
+        onTap: onTap,
+        items: items,
+      );
+    }
     final gap = bottomGap(MediaQuery.paddingOf(context).bottom);
 
     return MediaQuery.withClampedTextScaling(
@@ -121,24 +131,27 @@ class AppNavBar extends StatelessWidget {
                 child: _GlassPill(
                   child: SizedBox(
                     height: barHeight,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (var i = 0; i < items.length; i++)
-                          Expanded(
-                            child: _NavButton(
-                              item: items[i],
-                              selected: i == selected,
-                              onTap: () {
-                                if (i != selected) {
-                                  HapticFeedback.selectionClick();
-                                }
-                                onTap(i);
-                              },
+                    child: Stack(children: [
+                      _SelectionLens(index: selected, count: items.length),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (var i = 0; i < items.length; i++)
+                            Expanded(
+                              child: _NavButton(
+                                item: items[i],
+                                selected: i == selected,
+                                onTap: () {
+                                  if (i != selected) {
+                                    HapticFeedback.selectionClick();
+                                  }
+                                  onTap(i);
+                                },
+                              ),
                             ),
-                          ),
-                      ],
-                    ),
+                        ],
+                      ),
+                    ]),
                   ),
                 ),
               ),
@@ -150,33 +163,71 @@ class AppNavBar extends StatelessWidget {
   }
 }
 
+/// The soft capsule behind the selected destination; glides to a new one and
+/// jumps under reduce-motion.
+class _SelectionLens extends StatelessWidget {
+  const _SelectionLens({required this.index, required this.count});
+
+  final int index;
+  final int count;
+
+  /// Space between the lens and the edge of its slice.
+  static const double _inset = 5;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedAlign(
+      duration: AppMotion.duration(context, AppDurations.normal),
+      curve: AppMotion.standard,
+      alignment: Alignment(count < 2 ? 0 : index * 2 / (count - 1) - 1, 0),
+      child: FractionallySizedBox(
+        widthFactor: 1 / count,
+        heightFactor: 1,
+        child: Padding(
+          padding: const EdgeInsets.all(_inset),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: context.colors.primary.withValues(alpha: 0.12),
+              borderRadius: AppRadii.brPill,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Frosted pill surface: blur + translucent surface + top sheen + hairline.
 class _GlassPill extends StatelessWidget {
   const _GlassPill({required this.child});
 
   final Widget child;
 
+  /// See-through enough to feel like glass, solid enough for the labels to
+  /// stay readable over a dark picture.
+  static const double _surfaceOpacity = 0.82;
+
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: const BoxDecoration(
-        borderRadius: AppRadii.brXl,
+        borderRadius: AppRadii.brPill,
         boxShadow: AppShadows.floating,
       ),
       child: ClipRRect(
-        borderRadius: AppRadii.brXl,
+        borderRadius: AppRadii.brPill,
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: context.colors.surface.withValues(alpha: 0.96),
+              color: context.colors.surface.withValues(alpha: _surfaceOpacity),
             ),
             child: DecoratedBox(
               decoration: const BoxDecoration(gradient: AppGradients.sheen),
               child: DecoratedBox(
                 position: DecorationPosition.foreground,
                 decoration: BoxDecoration(
-                  borderRadius: AppRadii.brXl,
+                  borderRadius: AppRadii.brPill,
                   border: Border.all(color: context.colors.border),
                 ),
                 child: child,
@@ -240,22 +291,17 @@ class _NavButton extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
-              width: 52,
-              height: 30,
-              decoration: BoxDecoration(
-                color: selected
-                    ? context.colors.primary.withValues(alpha: 0.10)
-                    : Colors.transparent,
-                borderRadius: AppRadii.brPill,
-              ),
+            SizedBox(
+              height: 28,
               child: Center(
-                child: item.glyphBuilder?.call(color, selected) ??
-                    Icon(
-                      selected ? item.selectedIcon : item.icon,
-                      size: 23,
-                      color: color,
-                    ),
+                child: item.glyph != null
+                    ? NavGlyph(
+                        kind: item.glyph!, color: color, filled: selected)
+                    : Icon(
+                        selected ? item.selectedIcon : item.icon,
+                        size: 23,
+                        color: color,
+                      ),
               ),
             ),
             const SizedBox(height: 4),

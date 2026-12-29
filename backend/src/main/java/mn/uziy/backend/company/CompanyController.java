@@ -15,18 +15,16 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/** HTTP adapter for the company console — behaviour lives in the two services. */
+/** HTTP adapter for the company console — behaviour lives in the service. */
 @RestController
 @RequestMapping("/company")
 @PreAuthorize("hasRole('COMPANY')")
 public class CompanyController {
 
     private final CampaignService campaigns;
-    private final CampaignPaymentService payments;
 
-    public CompanyController(CampaignService campaigns, CampaignPaymentService payments) {
+    public CompanyController(CampaignService campaigns) {
         this.campaigns = campaigns;
-        this.payments = payments;
     }
 
     @GetMapping("/campaigns")
@@ -42,16 +40,6 @@ public class CompanyController {
     @PostMapping("/campaigns")
     public CampaignDto create(@Valid @RequestBody CreateCampaignReq body, @Auth JwtPrincipal principal) {
         return campaigns.create(principal.userId(), body);
-    }
-
-    @PostMapping("/campaigns/{id}/pay")
-    public PayCampaignResponse pay(@PathVariable("id") long id, @Auth JwtPrincipal principal) {
-        return payments.pay(principal.userId(), id);
-    }
-
-    @GetMapping("/payments")
-    public List<PaymentDto> payments(@Auth JwtPrincipal principal) {
-        return payments.list(principal.userId());
     }
 
     @PatchMapping("/campaigns/{id}/status")

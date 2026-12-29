@@ -1,16 +1,10 @@
 package mn.uziy.backend.company;
 
-import static mn.uziy.backend.company.CompanyTestFixtures.sampleCampaign;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.List;
 import mn.uziy.backend.domain.CampaignEntity;
-import mn.uziy.backend.domain.CampaignPaymentEntity;
 import mn.uziy.backend.domain.CampaignStatus;
-import mn.uziy.backend.domain.PaymentProvider;
-import mn.uziy.backend.domain.PaymentStatus;
 import mn.uziy.backend.domain.SurveyQuestionEntity;
 import mn.uziy.backend.domain.TargetGender;
 import mn.uziy.backend.pricing.CampaignPricing;
@@ -35,7 +29,7 @@ class CampaignFactoryTest {
     }
 
     @Test
-    void newVideoCampaignCarriesPricingAndStartsAwaitingPayment() {
+    void newVideoCampaignCarriesPricingAndGoesStraightToModeration() {
         CampaignEntity c = factory.newCampaign(500L, req(true), pricing());
 
         assertThat(c.getCompanyId()).isEqualTo(500L);
@@ -49,7 +43,7 @@ class CampaignFactoryTest {
         assertThat(c.getRewardPerUser()).isEqualTo(700.0);
         assertThat(c.getTargetViewers()).isEqualTo(1000);
         assertThat(c.getCommissionPercent()).isEqualTo(30);
-        assertThat(c.getStatus()).isEqualTo(CampaignStatus.AWAITING_PAYMENT);
+        assertThat(c.getStatus()).isEqualTo(CampaignStatus.PENDING);
     }
 
     @Test
@@ -99,21 +93,6 @@ class CampaignFactoryTest {
         assertThat(qs).extracting(SurveyQuestionEntity::getOptionsJson)
                 .containsOnly("[\"Маш муу\",\"Муу\",\"Дунд\",\"Сайн\",\"Маш сайн\"]");
         assertThat(qs.get(0).getQType()).isEqualTo("RATING");
-    }
-
-    @Test
-    void newPaidPaymentCopiesTheCampaignBudgetAndMarksPaid() {
-        OffsetDateTime at = OffsetDateTime.of(2026, 10, 1, 1, 2, 3, 0, ZoneOffset.UTC);
-        CampaignPaymentEntity p = factory.newPaidPayment(sampleCampaign(42L), PaymentProvider.SIMULATED, "UZ-1", at);
-
-        assertThat(p.getCampaignId()).isEqualTo(42L);
-        assertThat(p.getCompanyId()).isEqualTo(500L);
-        assertThat(p.getAmount()).isEqualTo(1_000_000.0);
-        assertThat(p.getProvider()).isEqualTo(PaymentProvider.SIMULATED);
-        assertThat(p.getStatus()).isEqualTo(PaymentStatus.PAID);
-        assertThat(p.getReference()).isEqualTo("UZ-1");
-        assertThat(p.getCreatedAt()).isEqualTo(at);
-        assertThat(p.getPaidAt()).isEqualTo(at);
     }
 
     @Test

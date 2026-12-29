@@ -39,10 +39,29 @@ export function aCampaign(over: Partial<Schema<"CampaignDto">> = {}): Schema<"Ca
     rewardPerUser: 700,
     targetViewers: 1_000,
     commissionPercent: 30,
-    paidAt: null,
     status: "ACTIVE",
     createdAt: "2026-10-01T00:00:00Z",
     thumbnailUrl: null,
+    rewardKind: "MONEY",
+    voucher: null,
     ...over,
   };
+}
+
+/** A voucher-only campaign: 200 coffees, 50 handed out. */
+export function aVoucherCampaign(over: Partial<Schema<"CampaignDto">> = {}): Schema<"CampaignDto"> {
+  return aCampaign({
+    title: "Кофены судалгаа",
+    hasVideo: false,
+    durationSeconds: 0,
+    totalBudget: 0,
+    remainingBudget: 0,
+    costPerView: 0,
+    rewardPerUser: 0,
+    targetViewers: 200,
+    commissionPercent: null,
+    rewardKind: "VOUCHER",
+    voucher: { title: "1 кофе үнэгүй", terms: "Дурын салбарт", validUntil: "2027-01-31", left: 150 },
+    ...over,
+  });
 }

@@ -23,7 +23,8 @@ const String kDeleteFactAnswers =
 const String kDeleteFactPayouts =
     'Мөнгө татсан гүйлгээний бүртгэлийг санхүүгийн тайланд зориулж таны нэр, '
     'дансны дугааргүйгээр хадгална.';
-const String kDeleteFactBalance = 'Хэтэвчинд үлдсэн мөнгө буцаагдахгүй.';
+const String kDeleteFactBalance =
+    'Хэтэвчинд үлдсэн мөнгө, ашиглаагүй тасалбар буцаагдахгүй.';
 const String kDeleteFactPending =
     'Мөнгө татах хүсэлт шалгагдаж байх үед бүртгэлээ устгах боломжгүй.';
 const String kDeleteFactPhone =

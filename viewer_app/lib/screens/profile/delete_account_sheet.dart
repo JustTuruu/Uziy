@@ -9,7 +9,7 @@ import 'profile_widgets.dart';
 
 const String kDeleteTitle = 'Бүртгэлээ устгах уу?';
 const String kDeleteIntro = 'Дараа нь буцааж сэргээх боломжгүй.';
-const String kDeletePointData = 'Таны мэдээлэл, бичсэн хариултууд устана.';
+const String kDeletePointData = 'Мэдээлэл, бичсэн хариулт, тасалбар устана.';
 const String kDeletePointPhone = 'Дахин бүртгүүлсэн ч урамшуулал давтагдахгүй.';
 
 /// The sheet's short summary, read at a glance; the full rules (anonymous

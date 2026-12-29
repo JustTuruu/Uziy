@@ -19,6 +19,17 @@ class ViewHistoryMapperTest {
 
         ViewHistoryItemDto dto = new ViewHistoryMapper().toDto(view, sampleCampaign(1), "MobiCom");
 
-        assertThat(dto).isEqualTo(new ViewHistoryItemDto(1L, "Test", "MobiCom", 700.0, at));
+        assertThat(dto).isEqualTo(new ViewHistoryItemDto(1L, "Test", "MobiCom", 700.0, at, null));
+    }
+
+    @Test
+    void aVoucherCampaignCarriesWhatTheVoucherWasFor() {
+        var campaign = ViewerTestData.voucherCampaign(1, mn.uziy.backend.domain.RewardKind.VOUCHER,
+                java.time.LocalDate.of(2027, 1, 31));
+
+        assertThat(new ViewHistoryMapper().toDto(new ViewHistoryEntity(), campaign, "Кофе").voucherTitle())
+                .isEqualTo("1 кофе үнэгүй");
+        assertThat(new FeedItemMapper().toDto(campaign, "Кофе").voucherTitle()).isEqualTo("1 кофе үнэгүй");
+        assertThat(new FeedItemMapper().toGuestDto(campaign, "Кофе").voucherTitle()).isEqualTo("1 кофе үнэгүй");
     }
 }

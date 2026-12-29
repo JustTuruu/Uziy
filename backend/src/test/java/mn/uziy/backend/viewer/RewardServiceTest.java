@@ -3,6 +3,7 @@ package mn.uziy.backend.viewer;
 import static mn.uziy.backend.support.HttpAssertions.assertFailsWithHttp;
 import static mn.uziy.backend.viewer.ViewerTestData.sampleCampaign;
 import static mn.uziy.backend.viewer.ViewerTestData.viewer;
+import static mn.uziy.backend.viewer.ViewerTestData.voucherCampaign;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
@@ -13,10 +14,17 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import mn.uziy.backend.common.event.DomainEventPublisher;
 import mn.uziy.backend.domain.CampaignRepository;
+import mn.uziy.backend.domain.CampaignEntity;
+import mn.uziy.backend.domain.RewardKind;
 import mn.uziy.backend.domain.SurveyQuestionEntity;
 import mn.uziy.backend.domain.SurveyQuestionRepository;
 import mn.uziy.backend.domain.SurveyResponseRepository;
@@ -25,11 +33,17 @@ import mn.uziy.backend.domain.UserRepository;
 import mn.uziy.backend.domain.ViewHistoryEntity;
 import mn.uziy.backend.domain.ViewHistoryRepository;
 import mn.uziy.backend.rejoin.PriorCompletions;
+import mn.uziy.backend.voucher.VoucherDto;
+import mn.uziy.backend.voucher.VoucherIssuer;
+import mn.uziy.backend.voucher.VoucherStatus;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
 
 class RewardServiceTest {
+
+    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-26T10:00:00Z"), ZoneOffset.UTC);
+    private static final LocalDate TODAY = LocalDate.of(2026, 12, 26);
 
     private final UserRepository users = mock(UserRepository.class);
     private final CampaignRepository campaigns = mock(CampaignRepository.class);
@@ -39,10 +53,11 @@ class RewardServiceTest {
 
     private final DomainEventPublisher events = mock(DomainEventPublisher.class);
     private final PriorCompletions priorCompletions = mock(PriorCompletions.class);
+    private final VoucherIssuer vouchers = mock(VoucherIssuer.class);
 
     private final RewardServiceImpl service =
             new RewardServiceImpl(users, campaigns, questions, history, responses, events,
-                    new AnswerValidator(), priorCompletions);
+                    new AnswerValidator(), priorCompletions, vouchers, CLOCK);
 
     private final UserEntity viewer = viewer();
 
@@ -191,5 +206,57 @@ class RewardServiceTest {
         // No view_history or balance mutation should have happened.
         verify(history, never()).save(any());
         verify(users, never()).addBalance(anyLong(), anyDouble());
+    }
+
+    // ------- vouchers -------------------------------------------------------
+
+    private VoucherDto aVoucherIsIssuedFor(CampaignEntity campaign) {
+        when(campaigns.findById(1L)).thenReturn(Optional.of(campaign));
+        VoucherDto voucher = new VoucherDto("48271935", "1 кофе үнэгүй", null, "Кофе", campaign.getVoucherValidUntil(),
+                VoucherStatus.ACTIVE, OffsetDateTime.now(CLOCK), null);
+        when(vouchers.issueFor(campaign, 42L)).thenReturn(Optional.of(voucher));
+        return voucher;
+    }
+
+    @Test
+    void aVoucherOnlyCampaignHandsOutTheVoucherAndMovesNoMoney() {
+        aPayableCampaign();
+        VoucherDto voucher = aVoucherIsIssuedFor(voucherCampaign(1, RewardKind.VOUCHER, TODAY.plusDays(30)));
+
+        RewardResult result = service.submitSurvey(42L, 1L, yes());
+
+        assertThat(result.voucher()).isEqualTo(voucher);
+        assertThat(result.rewardPaid()).isZero();
+        verify(users, never()).addBalance(anyLong(), anyDouble());
+    }
+
+    @Test
+    void aMoneyAndVoucherCampaignGivesBoth() {
+        aPayableCampaign();
+        VoucherDto voucher = aVoucherIsIssuedFor(voucherCampaign(1, RewardKind.MONEY_AND_VOUCHER, TODAY));
+
+        RewardResult result = service.submitSurvey(42L, 1L, yes());
+
+        assertThat(result.voucher()).as("usable until the end of its last day").isEqualTo(voucher);
+        verify(users).addBalance(42L, 700.0);
+    }
+
+    @Test
+    void aMoneyCampaignReturnsNoVoucher() {
+        aPayableCampaign();
+
+        assertThat(service.submitSurvey(42L, 1L, yes()).voucher()).isNull();
+    }
+
+    @Test
+    void aCampaignWhoseVoucherHasExpiredIsGoneAndNothingIsSpent() {
+        aPayableCampaign();
+        aVoucherIsIssuedFor(voucherCampaign(1, RewardKind.MONEY_AND_VOUCHER, TODAY.minusDays(1)));
+
+        var ex = assertFailsWithHttp(() -> service.submitSurvey(42L, 1L, yes()));
+
+        assertThat(ex.statusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        verify(campaigns, never()).tryDecrementBudget(anyLong());
+        verify(vouchers, never()).issueFor(any(), anyLong());
     }
 }

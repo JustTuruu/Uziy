@@ -334,9 +334,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen>
                     furthestProgress: _furthestFraction,
                     onSeek: canSeek ? _seekToFraction : null,
                   ),
-                  onRewind: canSeek && _furthest > Duration.zero
-                      ? _rewind
-                      : null,
+                  onRewind:
+                      canSeek && _furthest > Duration.zero ? _rewind : null,
                   onExit: () => _toggleFullscreen(immersive),
                   onContinue: watched ? _goToSurvey : null,
                 ),
@@ -478,7 +477,7 @@ class _TopBar extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: AppSpacing.sm),
-                  RewardChip(amount: campaign.rewardPerUser),
+                  RewardChip(reward: campaign.reward),
                 ],
               );
             },
@@ -960,7 +959,7 @@ class _BottomPanel extends StatelessWidget {
         FadeSlideIn(
           index: 2,
           child: RewardHintRow(
-            amount: campaign.rewardPerUser,
+            reward: campaign.reward,
             completed: watched,
           ),
         ),

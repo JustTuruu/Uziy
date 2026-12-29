@@ -178,6 +178,53 @@ void main() {
     });
   });
 
+  group('CampaignCard in the Home pile', () {
+    const wordy = Campaign(
+      id: 5,
+      companyName: 'Coffee',
+      videoUrl: '',
+      title: 'Хоёр мөр эзлэх хангалттай урт гарчигтай кофены судалгаа '
+          '- Нэг мөрөнд багтахгүй тийм урт дэд гарчиг энд байна',
+      durationSeconds: 0,
+      rewardPerUser: 500,
+      hasVideo: false,
+      voucherTitle: '1 кофе үнэгүй',
+    );
+
+    for (final scale in [1.0, 1.3, 2.0]) {
+      testWidgets('one height fits every card at ${scale}x text',
+          (tester) async {
+        _useSmallPhone(tester);
+        late double height;
+        await _pump(
+          tester,
+          Builder(builder: (context) {
+            const campaigns = [_video, wordy];
+            height = CampaignCard.stackHeightFor(context, campaigns, 280);
+            return Column(children: [
+              for (final c in campaigns)
+                SizedBox(
+                  height: height,
+                  child:
+                      CampaignCard(campaign: c, onTap: () {}, fillHeight: true),
+                ),
+            ]);
+          }),
+          textScale: scale,
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        // The wordiest card keeps its 16:9 artwork (the text was measured
+        // right); a shorter one gives the spare room to the artwork.
+        final art = find.byType(CampaignArt);
+        expect(tester.getSize(art.at(1)).height, closeTo(280 / (16 / 9), 2));
+        expect(tester.getSize(art.at(0)).height,
+            greaterThan(tester.getSize(art.at(1)).height));
+      });
+    }
+  });
+
   test('CampaignCard.stacksReward: one line when roomy, stacked when tight',
       () {
     expect(CampaignCard.stacksReward(320, 1.0), isFalse);
@@ -390,18 +437,11 @@ void main() {
   });
 
   group('EarningsHeroCard', () {
-    test('light: a flat forest sheet with white ink', () {
-      final look = EarningsHeroCard.lookIn(const AppPalette(false));
-      expect(look.fill, AppColors.primary);
-      expect(look.money, AppColors.onPrimary);
-    });
-
-    test('dark: the graphite surface with sage money, not a sage block', () {
-      const dark = AppPalette(true);
-      final look = EarningsHeroCard.lookIn(dark);
-      expect(look.fill, dark.surfaceElevated);
-      expect(look.fill, isNot(dark.primary));
-      expect(look.money, dark.primary);
+    test('the same flat forest sheet with white ink in light and dark', () {
+      final light = EarningsHeroCard.lookIn(const AppPalette(false));
+      expect(light.fill, AppColors.primary);
+      expect(light.ink, AppColors.onPrimary);
+      expect(EarningsHeroCard.lookIn(const AppPalette(true)), light);
     });
 
     testWidgets('draws flat in both themes', (tester) async {
@@ -541,6 +581,53 @@ void main() {
       await tester.pump(const Duration(milliseconds: 700));
       expect(find.byType(CampaignCardSkeleton), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('vouchers on Home', () {
+    Campaign coffee({double reward = 0}) => Campaign(
+          id: 9,
+          companyName: 'Шинэ Кофе',
+          videoUrl: '',
+          title: 'Кофены судалгаа',
+          durationSeconds: 0,
+          rewardPerUser: reward,
+          hasVideo: false,
+          voucherTitle: '1 кофе үнэгүй',
+        );
+
+    testWidgets('a voucher-only card names the voucher and no amount',
+        (tester) async {
+      await _pump(tester, CampaignCard(campaign: coffee(), onTap: () {}));
+      await tester.pumpAndSettle();
+      expect(find.text(RewardChip.voucherOnlyLabel), findsOneWidget);
+      expect(find.text('1 кофе үнэгүй'), findsOneWidget);
+      expect(find.textContaining('₮'), findsNothing);
+    });
+
+    testWidgets('money and a voucher are both on the card', (tester) async {
+      await _pump(
+          tester, CampaignCard(campaign: coffee(reward: 700), onTap: () {}));
+      await tester.pumpAndSettle();
+      expect(find.text('+700 ₮'), findsOneWidget);
+      expect(find.text('1 кофе үнэгүй'), findsOneWidget);
+    });
+
+    testWidgets('fits a small phone at 2x text', (tester) async {
+      _useSmallPhone(tester);
+      await _pump(
+          tester, CampaignCard(campaign: coffee(reward: 700), onTap: () {}),
+          textScale: 2);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the hero counts vouchers when nothing pays money',
+        (tester) async {
+      await _pump(tester, EarningsHeroCard(summary: summarizeFeed([coffee()])));
+      await tester.pumpAndSettle();
+      expect(find.text('1 тасалбар'), findsOneWidget);
+      expect(find.textContaining('₮'), findsNothing);
     });
   });
 }

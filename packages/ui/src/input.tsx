@@ -1,11 +1,13 @@
 import { cn } from "./cn";
 import { sanitizeIntInput } from "./numeric";
-import type { InputHTMLAttributes, TextareaHTMLAttributes } from "react";
+import type { InputHTMLAttributes, Ref, TextareaHTMLAttributes } from "react";
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   hint?: string;
   error?: string;
+  /** The field itself, e.g. to focus it again after a scan. */
+  ref?: Ref<HTMLInputElement>;
 }
 
 export const fieldBase =

@@ -20,7 +20,7 @@ public class PushMessageFactory {
     /** A newly live campaign; {@code advertiser} is the company name (or the campaign title). */
     public PushMessage campaignLive(CampaignEntity campaign, String advertiser) {
         String title = campaign.hasVideo() ? VIDEO_TITLE : SURVEY_TITLE;
-        String body = advertiser + " · Үзээд " + formatTugrik(campaign.getRewardPerUser()) + " ₮ аваарай";
+        String body = advertiser + " · Үзээд " + rewardOf(campaign) + " аваарай";
         return new PushMessage(title, body, Map.of(
                 "type", "CAMPAIGN",
                 "campaignId", String.valueOf(campaign.getId()),
@@ -42,6 +42,17 @@ public class PushMessageFactory {
                 "type", "PAYOUT",
                 "payoutId", String.valueOf(payout.getId()),
                 "status", payout.getStatus().name()));
+    }
+
+    /** "700 ₮", "«1 кофе үнэгүй» тасалбар" or both. */
+    private static String rewardOf(CampaignEntity campaign) {
+        String money = formatTugrik(campaign.getRewardPerUser()) + " ₮";
+        String voucher = "«" + campaign.getVoucherTitle() + "» тасалбар";
+        return switch (campaign.getRewardKind()) {
+            case MONEY -> money;
+            case VOUCHER -> voucher;
+            case MONEY_AND_VOUCHER -> money + " + " + voucher;
+        };
     }
 
     private static String reasonSuffix(@Nullable String reason) {

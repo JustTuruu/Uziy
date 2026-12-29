@@ -77,8 +77,8 @@ const companyPages = pages(company, [
   ["/campaigns", () => import("@company/pages/campaigns-page")],
   ["/campaigns/new", () => import("@company/pages/new-campaign-page")],
   ["/campaigns/$id", () => import("@company/pages/campaign-detail-page")],
+  ["/vouchers", () => import("@company/pages/vouchers-page")],
   ["/analytics", () => import("@company/pages/analytics-page")],
-  ["/billing", () => import("@company/pages/billing-page")],
   ["/settings", () => import("@company/pages/settings-page")],
 ]);
 

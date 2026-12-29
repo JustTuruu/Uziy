@@ -9,9 +9,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:viewer_app/models/reward.dart';
 import 'package:viewer_app/models/campaign.dart';
 import 'package:viewer_app/models/payout_request.dart';
 import 'package:viewer_app/models/view_history_item.dart';
+import 'package:viewer_app/models/voucher.dart';
 import 'package:viewer_app/models/user.dart';
 import 'package:viewer_app/screens/auth/birth_date_picker.dart';
 import 'package:viewer_app/screens/auth/login_screen.dart';
@@ -20,6 +22,7 @@ import 'package:viewer_app/screens/home/feed_logic.dart';
 import 'package:viewer_app/screens/home/feed_widgets.dart';
 import 'package:viewer_app/screens/profile/profile_widgets.dart';
 import 'package:viewer_app/screens/survey/survey_widgets.dart';
+import 'package:viewer_app/screens/wallet/voucher_widgets.dart';
 import 'package:viewer_app/screens/wallet/wallet_logic.dart';
 import 'package:viewer_app/screens/wallet/wallet_widgets.dart';
 import 'package:viewer_app/widgets/ui.dart';
@@ -58,6 +61,31 @@ void main() {
 
   final campaigns = Campaign.mockFeed();
   final historyNow = DateTime(2026, 10, 21, 12);
+  Voucher voucher({
+    String title = '1 кофе үнэгүй',
+    String company = 'Шинэ Кофе',
+    VoucherStatus status = VoucherStatus.active,
+  }) =>
+      Voucher(
+        code: '48271935',
+        title: title,
+        terms: 'Дурын салбарт, нэг удаа',
+        companyName: company,
+        validUntil: DateTime(2027, 1, 31),
+        status: status,
+        issuedAt: DateTime(2026, 12, 26),
+        usedAt: status == VoucherStatus.used ? DateTime(2026, 12, 28) : null,
+      );
+  const coffee = Campaign(
+    id: 4,
+    companyName: 'Шинэ Кофе',
+    videoUrl: '',
+    title: 'Кофены судалгаа',
+    durationSeconds: 0,
+    rewardPerUser: 0,
+    hasVideo: false,
+    voucherTitle: '1 кофе үнэгүй',
+  );
   const user = AppUser(
       id: 1,
       phoneNumber: '88112233',
@@ -78,8 +106,8 @@ void main() {
         )),
         bottomNavigationBar:
             AppNavBar(currentIndex: tab, onTap: (_) {}, items: const [
-          AppNavItem(glyphBuilder: NavGlyph.home, label: 'Нүүр'),
-          AppNavItem(glyphBuilder: NavGlyph.wallet, label: 'Хэтэвч'),
+          AppNavItem(glyph: NavGlyphKind.home, label: 'Нүүр'),
+          AppNavItem(glyph: NavGlyphKind.wallet, label: 'Хэтэвч'),
           AppNavItem(icon: Icons.person_outline_rounded, label: 'Профайл'),
         ]),
       );
@@ -146,6 +174,29 @@ void main() {
             ],
           ),
         ], tab: 1),
+        'vouchers': page([
+          VoucherSection(
+            vouchers: [
+              voucher(),
+              voucher(
+                  title: 'Бүх төрлийн боовонд 20% хөнгөлөлт',
+                  company: 'Талх Чихэр'),
+              voucher(status: VoucherStatus.used),
+            ],
+            onOpen: (_) {},
+          ),
+          const SizedBox(height: 24),
+          CampaignCard(campaign: coffee, onTap: () {}),
+        ], tab: 1),
+        'voucher-ticket': page([
+          VoucherSheet(voucher: voucher()),
+        ], tab: 1),
+        'voucher-ticket-used': page([
+          VoucherSheet(voucher: voucher(status: VoucherStatus.used)),
+        ], tab: 1),
+        'voucher-reward': page([
+          RewardCelebration(reward: 700, voucher: voucher(), onContinue: () {}),
+        ]),
         'mood-faces': page([
           Text('Үнэлгээ', style: context.textStyles.title),
           const SizedBox(height: 16),
@@ -192,7 +243,7 @@ void main() {
                     Expanded(
                         child: Text('Асуулт 1 / 3',
                             style: context.textStyles.label)),
-                    const RewardChip(amount: 700)
+                    const RewardChip(reward: Reward(700))
                   ]),
                   const SizedBox(height: 16),
                   const SegmentedProgress(total: 3, current: 0),
@@ -268,6 +319,10 @@ void main() {
     'home',
     'wallet',
     'wallet-history',
+    'vouchers',
+    'voucher-ticket',
+    'voucher-ticket-used',
+    'voucher-reward',
     'mood-faces',
     'mood-slider',
     'help',

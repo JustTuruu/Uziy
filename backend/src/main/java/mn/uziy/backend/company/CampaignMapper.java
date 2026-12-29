@@ -1,6 +1,7 @@
 package mn.uziy.backend.company;
 
 import mn.uziy.backend.domain.CampaignEntity;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 /** Pattern: Mapper — the one place a campaign entity becomes its response record. */
@@ -19,6 +20,15 @@ public class CampaignMapper {
                 c.getStatus(), c.getCreatedAt(),
                 c.getTargetViewers(),
                 c.getCommissionPercent(),
-                c.getPaidAt(), c.getThumbnailUrl());
+                c.getThumbnailUrl(),
+                c.getRewardKind(),
+                voucherOf(c));
+    }
+
+    private static @Nullable VoucherOfferDto voucherOf(CampaignEntity c) {
+        return c.getRewardKind().givesVoucher()
+                ? new VoucherOfferDto(c.getVoucherTitle(), c.getVoucherTerms(), c.getVoucherValidUntil(),
+                        c.getVouchersLeft())
+                : null;
     }
 }

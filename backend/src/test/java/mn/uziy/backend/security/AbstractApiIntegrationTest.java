@@ -36,7 +36,6 @@ public abstract class AbstractApiIntegrationTest {
         registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
         registry.add("spring.datasource.username", POSTGRES::getUsername);
         registry.add("spring.datasource.password", POSTGRES::getPassword);
-        registry.add("uziy.payments.simulated", () -> "true");
     }
 
     protected static final String PASSWORD = "Correct-Horse-1";
@@ -95,8 +94,8 @@ public abstract class AbstractApiIntegrationTest {
         return jdbc.queryForObject("""
                 INSERT INTO campaigns (company_id, title, duration_seconds, target_gender, min_age, max_age,
                     target_city, total_budget, remaining_budget, cost_per_view, reward_per_user, status,
-                    target_viewers, paid_at)
-                VALUES (?, 'Audit', 30, ?, ?, ?, ?, 100000, 100000, 100, 70, ?, 1000, NOW()) RETURNING id""",
+                    target_viewers)
+                VALUES (?, 'Audit', 30, ?, ?, ?, ?, 100000, 100000, 100, 70, ?, 1000) RETURNING id""",
                 Long.class, companyId, gender, minAge, maxAge, city, status);
     }
 

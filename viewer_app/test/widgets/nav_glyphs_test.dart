@@ -100,18 +100,4 @@ void main() {
             kind: NavGlyphKind.home, color: Colors.black, filled: false)),
         isTrue);
   });
-
-  testWidgets('the builders fill only the selected tab', (tester) async {
-    await tester.pumpWidget(MaterialApp(
-      home: Column(children: [
-        NavGlyph.home(Colors.black, true),
-        NavGlyph.wallet(Colors.black, false),
-      ]),
-    ));
-    final glyphs = tester.widgetList<NavGlyph>(find.byType(NavGlyph)).toList();
-    expect(glyphs[0].kind, NavGlyphKind.home);
-    expect(glyphs[0].filled, isTrue);
-    expect(glyphs[1].kind, NavGlyphKind.wallet);
-    expect(glyphs[1].filled, isFalse);
-  });
 }

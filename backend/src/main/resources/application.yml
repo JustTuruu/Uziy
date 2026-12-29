@@ -50,13 +50,6 @@ uziy:
     # Key of the phone hash kept after an account is deleted (former_completions). Never change it once real
     # accounts were deleted: the old hashes would stop matching and those campaigns could be earned again.
     phone-hash-secret: ${PHONE_HASH_SECRET:dev-only-phone-hash-secret-do-not-ship-this-value-anywhere}
-  payments:
-    # true → the company's "Төлөх" button marks a campaign paid instantly
-    # (no money moves). Set PAYMENTS_SIMULATED=false in prod until the real
-    # QPay gateway is wired; the pay endpoint then answers 503.
-    # The platform commission itself is NOT configured here — the Super Admin
-    # sets it in platform_settings (PATCH /admin/platform-settings).
-    simulated: ${PAYMENTS_SIMULATED:true}
   push:
     # false -> pushes are only logged (no Firebase needed). true -> Firebase Cloud
     # Messaging (Android + iOS); FCM_CREDENTIALS_PATH must point at the Firebase

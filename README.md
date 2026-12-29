@@ -629,7 +629,6 @@ public R2 URL.
 - [ ] Real bank-transfer integration for payouts (currently manual)
 
 **Later**
-- [ ] Company self-service billing (Stripe / QPay top-up)
 - [ ] Company API for programmatic campaign creation
 - [ ] Analytics dashboards (Grafana) for platform ops
 - [ ] Fraud detection (VPN detection, click-farm signals)

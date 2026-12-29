@@ -39,6 +39,31 @@ interface NewCampaignQuestion {
   correctAnswer?: string;
 }
 
+interface NewVoucherOffer {
+  /** What the holder gets: "1 кофе үнэгүй". */
+  title: string;
+  terms: string;
+  /** Last day of use, "2027-01-31". */
+  validUntil: string;
+}
+
+/** One voucher per viewer. VOUCHER carries no money: only `targetViewers` (= how many vouchers) is sent. */
+type RewardFields =
+  | ({ totalBudget: number } & PricedBy & { rewardKind: "MONEY"; voucher?: never })
+  | ({ totalBudget: number } & PricedBy & { rewardKind: "MONEY_AND_VOUCHER"; voucher: NewVoucherOffer })
+  | {
+      rewardKind: "VOUCHER";
+      voucher: NewVoucherOffer;
+      targetViewers: number;
+      totalBudget?: never;
+      rewardPerUser?: never;
+    };
+
+/** `totalBudget` is the whole ₮ the company is willing to spend; the agreed total is at most this. */
+type PricedBy =
+  | { targetViewers: number; rewardPerUser?: never }
+  | { rewardPerUser: number; targetViewers?: never };
+
 /**
  * POST /company/campaigns body. The server prices the campaign itself from
  * the current platform settings, so the client sends the budget plus
@@ -53,22 +78,25 @@ export type CreateCampaignBody = {
   minAge: number;
   maxAge: number;
   targetCity: string;
-  /** Whole ₮ the company is willing to spend; it is charged at most this. */
-  totalBudget: number;
   questions: NewCampaignQuestion[];
-} & (
-  | { targetViewers: number; rewardPerUser?: never }
-  | { rewardPerUser: number; targetViewers?: never }
-);
+} & RewardFields;
 
-export type Payment = Schema<"PaymentDto">;
-export type PaymentStatus = Payment["status"];
-export type PayCampaignResponse = Schema<"PayCampaignResponse">;
+/** A customer's voucher as the company that honours it sees it (never who the customer is). */
+export type CompanyVoucher = Schema<"CompanyVoucherDto">;
+export type VoucherStats = Schema<"VoucherStatsDto">;
+
+/** `code` is the bare eight digits (`parseVoucherCode`). */
+export const voucherApi = {
+  check: (code: string) => apiFetch<CompanyVoucher>(`/company/vouchers/${code}`),
+  /** Marks it used, exactly once; 409 says why it cannot be. */
+  use: (code: string) => apiFetch<CompanyVoucher>(`/company/vouchers/${code}/use`, { method: "POST" }),
+  stats: (campaignId: number) => apiFetch<VoucherStats>(`/company/campaigns/${campaignId}/voucher-stats`),
+};
 
 export const companyApi = {
   list: () => apiFetch<Campaign[]>("/company/campaigns"),
   get: (id: number) => apiFetch<Campaign>(`/company/campaigns/${id}`),
-  /** Creates the campaign in AWAITING_PAYMENT; pay it with `pay(id)`. */
+  /** Creates the campaign in PENDING: it goes straight to admin moderation. */
   create: (body: CreateCampaignBody) =>
     apiFetch<Campaign>("/company/campaigns", { method: "POST", body }),
   /** ACTIVE→PAUSED, PAUSED→ACTIVE, ACTIVE|PAUSED→COMPLETED only (else 409). */
@@ -76,17 +104,7 @@ export const companyApi = {
     apiFetch<Campaign>(`/company/campaigns/${id}/status?status=${status}`, {
       method: "PATCH",
     }),
-  /**
-   * Pays for an AWAITING_PAYMENT campaign (simulated for now; QPay later).
-   * On success the campaign moves to PENDING for admin moderation.
-   */
-  pay: (id: number) =>
-    apiFetch<PayCampaignResponse>(`/company/campaigns/${id}/pay`, {
-      method: "POST",
-    }),
-  /** The caller's campaign payments, newest first. */
-  payments: () => apiFetch<Payment[]>("/company/payments"),
-  /** Sets the cover; only before approval (AWAITING_PAYMENT / PENDING), else 409. */
+  /** Sets the cover; only before approval (PENDING), else 409. */
   uploadImage: (id: number, file: File) => {
     const body = new FormData();
     body.append("file", file);

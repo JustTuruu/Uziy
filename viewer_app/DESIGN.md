@@ -20,9 +20,10 @@ colors:
   success: "#12633D"
   warning: "#805109"
   danger: "#BD3934"
-  night-paper: "#0E1713"
-  night-sheet: "#18251E"
-  night-mint: "#9ADBB5"
+  night-paper: "#0B0C0E"
+  night-sheet: "#17191C"
+  night-mint: "#5CCB97"
+  night-forest: "#1F7A56"
 typography:
   display:
     fontFamily: "SF Pro (platform system font)"
@@ -157,7 +158,7 @@ The world is quiet and flat by default. Colour is spent on two things only: the 
 - Meadow paper background, white sheets, sage hairlines; forest green for action; money is the coin on a soft green wash (the gold pill was retired 2026-10-21).
 - One confident primary action per screen; everything else steps back.
 - System font (SF Pro on iPhone) with tabular figures for every amount.
-- Light and dark appearance are both first-class; dark is neutral graphite with a soft sage action colour (owner, 2026-10-21: the green-tinted forest night was tiring).
+- Light and dark appearance are both first-class; dark is near-black and neutral, with deep-forest fills and a clear green for text and icons ("Гүн хар", owner, 2026-12-26; the graphite-and-sage look before it was washed out).
 - Plain fills over gradients: the owner's rule, "plain fills read as hand-made".
 
 ## Colors
@@ -177,7 +178,7 @@ A green-and-paper palette with a single precious accent: forest for doing, gold 
 - **Sage Wash** (#EDF2EC) / **Sage Highlight** (#E1E9E1): secondary buttons, icon tiles, the '+976' capsule, quiet tinted panels.
 - **Ink** (#192D25): titles and body text. **Ink Soft** (#53675C): labels, subtitles, secondary text. **Ink Quiet** (#5D7063): hints and placeholders (still ≥ 4.5:1 on paper).
 - **Sage Hairline** (#E0E7DD), **Sage Line** (#C4D1C3), **Divider** (#DBE4DA): borders — hairline for cards, line for inputs and secondary buttons.
-- **Night Paper / Night Sheet / Night Sage** (#121417 / #1B1E21 / #8DC4A3): the dark appearance's background, surfaces and action colour (text on sage is dark green #0F2418). Dark backgrounds, surfaces, greys and lines are neutral — no green tint (`dark_theme_test` checks chroma ≤ 12/255 and that green never leads); green appears only as the sage accent.
+- **Night Paper / Night Sheet** (#0B0C0E / #17191C): the dark appearance's background and surfaces. **Night Mint** (#5CCB97, `primary`): green text, amounts, icons, focus lines — an ink, never a fill under text. **Night Forest** (#1F7A56, `actionFill`) with white ink (`onActionFill`): buttons, chosen chips, checks, the coin, the viewer's chat bubbles. In light both greens are the same forest. The earnings card is the brand forest #145C45 (`brandSheet`) in both. Dark backgrounds, surfaces, greys and lines are neutral — no green tint (`dark_theme_test` checks chroma ≤ 12/255 and that green never leads); green appears only in those two roles.
 
 Semantic: **Success** (#12633D), **Warning** (#805109), **Danger** (#BD3934) for statuses and errors only.
 
@@ -208,7 +209,7 @@ Semantic: **Success** (#12633D), **Warning** (#805109), **Danger** (#BD3934) for
 
 ## Layout
 
-A single column inside a 20px gutter, capped at 560px and centred on wide screens. Spacing follows a 4/8 scale (2, 4, 8, 12, 16, 20, 24, 32, 48). Tight intervals (8–12px) bind a label to its field or a title to its subtitle; generous intervals (32–56px) separate groups. Every scrolling form sits in a viewport-tall scroll area so short phones scroll and tall phones keep their composition; the keyboard simply closes free space. Touch targets are at least 44pt. The bottom tab bar is fixed: Нүүр, Хэтэвч, Профайл, icon above label.
+A single column inside a 20px gutter, capped at 560px and centred on wide screens. Spacing follows a 4/8 scale (2, 4, 8, 12, 16, 20, 24, 32, 48). Tight intervals (8–12px) bind a label to its field or a title to its subtitle; generous intervals (32–56px) separate groups. Every scrolling form sits in a viewport-tall scroll area so short phones scroll and tall phones keep their composition; the keyboard simply closes free space. Touch targets are at least 44pt. The bottom tab bar floats over the content: Нүүр, Хэтэвч, Профайл, icon above label.
 
 ## Elevation & Depth
 
@@ -243,19 +244,25 @@ Gently rounded throughout. Inputs, buttons and field-like tiles share one corner
 ### Cards / Containers
 - **Corner Style:** 20px. **Background:** white on paper. **Border:** sage hairline. **Shadow:** none. **Padding:** 16px.
 
+### Signature: The Home Pile
+Home's cards pile up while scrolling (`SliverCardStack`, owner 2026-12-29). The next card comes from below and settles over the previous one; the covered card keeps only a 10pt top edge in sight, 5 % smaller and 22 % darker per card over it. At most **two** edges show, older cards fade out. All cards of a pile are one size: the artwork absorbs spare height, never blank space. The filter chips stay pinned above, 8pt clear of the edges. A released scroll rests on a whole card. Tapping an edge brings that card back. No shadows between cards: the hairline and the shade separate them. One card, reduce-motion, a screen reader, or no room for a whole card (landscape, very large text) = the plain list.
+
 ### Pills & Chips
 - **Quiet pill:** see-through white, sage line, ink label, optional chevron — navigation that must not compete (the guest link).
-- **Reward chip:** the coin and '+700 ₮' in the action colour on the action wash with a hairline — beside amounts only. On a campaign card it sits on the publisher line, right of the company name (the card itself is the button: no 'Үзэх / Бөглөх' buttons).
+- **Reward chip:** the coin and '+700 ₮' in the action colour on the action wash with a hairline — beside amounts only. On a campaign card it sits on the publisher line, right of the company name (the card itself is the button: no 'Үзэх / Бөглөх' buttons). A campaign with a voucher adds a ticket glyph; one with only a voucher shows the glyph and 'Тасалбар' — never '0 ₮'.
 - **Filter chips (home):** 'Бүгд / Видео / Судалгаа', each an icon + name pill at its natural width (44pt tall); the chosen one is a flat forest fill, the rest white with a sage line. No counts (the hero card states them).
 
 ### Back control
 - Auth steps use `AuthBackButton`: a 44pt see-through round button with a sage line and a chevron, sitting on the 20px gutter.
 
 ### Navigation
-- Fixed bottom bar, three tabs, icon with its label underneath; the active tab uses the filled icon in the action colour. No tab animation. Нүүр and Хэтэвч use the authored `NavGlyph`s (a house whose door is a play triangle; a wallet with a coin on its clasp; 24-unit grid, 2-unit rounded stroke, solid with cut-outs when active); Профайл the Material rounded person.
+- Floating glass capsule, three tabs, icon with its label underneath, the active tab in the action colour. On iOS 26+ it is the system's own Liquid Glass tab bar (every glyph filled, the lens follows the finger); elsewhere a frosted capsule (surface at 82% over a blur) with a soft lens (primary at 12%) that glides to the chosen tab, whose icon alone is filled. Нүүр and Хэтэвч use the authored `NavGlyph`s (a house whose door is a play triangle; a wallet with a coin on its clasp; 24-unit grid, 2-unit rounded stroke, solid with cut-outs when active); Профайл the Material rounded person.
 
 ### Signature: The Coin and the Wallet Card
-The coin (`CoinIcon`) is the Uziy mark (`assets/logo_mark.png`) tinted in the on-action colour on a flat disc of the action colour, with a thin inner ring from 20px up — forest + white in light, sage + dark green in dark (owner, 2026-10-14: the lit gold ₮ coin did not belong to the flat green UI). It sits inside the gold reward chip and beside amounts. The wallet card is a bank-card-proportioned forest sheet with white ink — the one fixed dark surface in light mode.
+The coin (`CoinIcon`) is the Uziy mark (`assets/logo_mark.png`) tinted in the on-action colour on a flat disc of the action colour, with a thin inner ring from 20px up — forest + white in light, Night Forest + white in dark (owner, 2026-10-14: the lit gold ₮ coin did not belong to the flat green UI). It sits inside the gold reward chip and beside amounts. The wallet card is a bank-card-proportioned forest sheet with white ink — the one fixed dark surface in light mode.
+
+### Signature: The Ticket
+A voucher is a ticket (`TicketShape`: a rounded sheet with a half circle bitten out of two edges at a dashed tear line). In the wallet it is a white card with a glyph stub; opened, it is fixed artwork in both themes — forest head with the benefit in Page Title, white paper, Code 128 barcode in ink, the number 'UZ 4827 1935' in tabular Headline. A used or expired ticket turns grey and shows its state where the barcode was.
 
 ## Do's and Don'ts
 

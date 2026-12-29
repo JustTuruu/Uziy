@@ -47,10 +47,6 @@
             "format" : "int64",
             "type" : "integer"
           },
-          "awaitingPaymentCampaigns" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
           "commissionPercent" : {
             "format" : "int32",
             "type" : "integer"
@@ -76,7 +72,7 @@
             "type" : "integer"
           }
         },
-        "required" : [ "activeCampaigns", "awaitingPaymentCampaigns", "commissionPercent", "commissionRate", "pendingCampaigns", "pendingPayouts", "totalCampaigns", "totalUsers" ],
+        "required" : [ "activeCampaigns", "commissionPercent", "commissionRate", "pendingCampaigns", "pendingPayouts", "totalCampaigns", "totalUsers" ],
         "type" : "object"
       },
       "AnalyticsResponse" : {
@@ -228,20 +224,20 @@
             "format" : "int32",
             "type" : "integer"
           },
-          "paidAt" : {
-            "format" : "date-time",
-            "type" : [ "string", "null" ]
-          },
           "remainingBudget" : {
             "format" : "double",
             "type" : "number"
+          },
+          "rewardKind" : {
+            "enum" : [ "MONEY", "MONEY_AND_VOUCHER", "VOUCHER" ],
+            "type" : "string"
           },
           "rewardPerUser" : {
             "format" : "double",
             "type" : "number"
           },
           "status" : {
-            "enum" : [ "AWAITING_PAYMENT", "PENDING", "ACTIVE", "PAUSED", "COMPLETED", "REJECTED" ],
+            "enum" : [ "PENDING", "ACTIVE", "PAUSED", "COMPLETED", "REJECTED" ],
             "type" : "string"
           },
           "targetCity" : {
@@ -267,9 +263,16 @@
           },
           "videoUrl" : {
             "type" : "string"
+          },
+          "voucher" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/VoucherOfferDto"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
-        "required" : [ "commissionPercent", "costPerView", "createdAt", "durationSeconds", "hasVideo", "id", "maxAge", "minAge", "paidAt", "remainingBudget", "rewardPerUser", "status", "targetCity", "targetGender", "targetViewers", "thumbnailUrl", "title", "totalBudget", "videoUrl" ],
+        "required" : [ "commissionPercent", "costPerView", "createdAt", "durationSeconds", "hasVideo", "id", "maxAge", "minAge", "remainingBudget", "rewardKind", "rewardPerUser", "status", "targetCity", "targetGender", "targetViewers", "thumbnailUrl", "title", "totalBudget", "videoUrl", "voucher" ],
         "type" : "object"
       },
       "CampaignPerformance" : {
@@ -314,7 +317,7 @@
             "type" : "number"
           },
           "status" : {
-            "enum" : [ "AWAITING_PAYMENT", "PENDING", "ACTIVE", "PAUSED", "COMPLETED", "REJECTED" ],
+            "enum" : [ "PENDING", "ACTIVE", "PAUSED", "COMPLETED", "REJECTED" ],
             "type" : "string"
           },
           "targetViewers" : {
@@ -361,6 +364,40 @@
           }
         },
         "required" : [ "campaignCount", "companyName", "createdAt", "id", "phoneNumber" ],
+        "type" : "object"
+      },
+      "CompanyVoucherDto" : {
+        "properties" : {
+          "campaignId" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "campaignTitle" : {
+            "type" : "string"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "ACTIVE", "USED", "EXPIRED" ],
+            "type" : "string"
+          },
+          "terms" : {
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "usedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "validUntil" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "campaignId", "campaignTitle", "code", "status", "terms", "title", "usedAt", "validUntil" ],
         "type" : "object"
       },
       "ConsoleLoginVerifiedRes" : {
@@ -436,6 +473,10 @@
             "minItems" : 0,
             "type" : "array"
           },
+          "rewardKind" : {
+            "enum" : [ "MONEY", "MONEY_AND_VOUCHER", "VOUCHER" ],
+            "type" : "string"
+          },
           "rewardPerUser" : {
             "format" : "double",
             "type" : "number"
@@ -466,6 +507,9 @@
             "maxLength" : 500,
             "minLength" : 0,
             "type" : "string"
+          },
+          "voucher" : {
+            "$ref" : "#/components/schemas/NewVoucher"
           }
         },
         "required" : [ "title" ],
@@ -608,9 +652,12 @@
           },
           "videoUrl" : {
             "type" : "string"
+          },
+          "voucherTitle" : {
+            "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "companyName", "durationSeconds", "hasVideo", "id", "rewardPerUser", "thumbnailUrl", "title", "videoUrl" ],
+        "required" : [ "companyName", "durationSeconds", "hasVideo", "id", "rewardPerUser", "thumbnailUrl", "title", "videoUrl", "voucherTitle" ],
         "type" : "object"
       },
       "Filter" : {
@@ -748,6 +795,26 @@
         "required" : [ "prompt", "type" ],
         "type" : "object"
       },
+      "NewVoucher" : {
+        "properties" : {
+          "terms" : {
+            "maxLength" : 300,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "title" : {
+            "maxLength" : 80,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "validUntil" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "title", "validUntil" ],
+        "type" : "object"
+      },
       "OptionBySegment" : {
         "properties" : {
           "counts" : {
@@ -819,58 +886,6 @@
           }
         },
         "required" : [ "byAgeBand", "byCity", "byGender", "consentPercent", "consentingViewers", "minGroupSize", "reportableQuestions", "viewers" ],
-        "type" : "object"
-      },
-      "PayCampaignResponse" : {
-        "properties" : {
-          "campaign" : {
-            "$ref" : "#/components/schemas/CampaignDto"
-          },
-          "payment" : {
-            "$ref" : "#/components/schemas/PaymentDto"
-          }
-        },
-        "required" : [ "campaign", "payment" ],
-        "type" : "object"
-      },
-      "PaymentDto" : {
-        "properties" : {
-          "amount" : {
-            "format" : "double",
-            "type" : "number"
-          },
-          "campaignId" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "campaignTitle" : {
-            "type" : "string"
-          },
-          "createdAt" : {
-            "format" : "date-time",
-            "type" : "string"
-          },
-          "id" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "paidAt" : {
-            "format" : "date-time",
-            "type" : [ "string", "null" ]
-          },
-          "provider" : {
-            "enum" : [ "SIMULATED", "QPAY", "BANK_TRANSFER" ],
-            "type" : "string"
-          },
-          "reference" : {
-            "type" : "string"
-          },
-          "status" : {
-            "enum" : [ "PAID", "FAILED", "REFUNDED" ],
-            "type" : "string"
-          }
-        },
-        "required" : [ "amount", "campaignId", "campaignTitle", "createdAt", "id", "paidAt", "provider", "reference", "status" ],
         "type" : "object"
       },
       "PayoutDto" : {
@@ -1179,9 +1194,16 @@
           "rewardPaid" : {
             "format" : "double",
             "type" : "number"
+          },
+          "voucher" : {
+            "oneOf" : [ {
+              "$ref" : "#/components/schemas/VoucherDto"
+            }, {
+              "type" : "null"
+            } ]
           }
         },
-        "required" : [ "newBalance", "rewardPaid" ],
+        "required" : [ "newBalance", "rewardPaid", "voucher" ],
         "type" : "object"
       },
       "SegmentBreakdown" : {
@@ -1439,12 +1461,83 @@
           "title" : {
             "type" : "string"
           },
+          "voucherTitle" : {
+            "type" : [ "string", "null" ]
+          },
           "watchedAt" : {
             "format" : "date-time",
             "type" : "string"
           }
         },
-        "required" : [ "campaignId", "companyName", "rewardPaid", "title", "watchedAt" ],
+        "required" : [ "campaignId", "companyName", "rewardPaid", "title", "voucherTitle", "watchedAt" ],
+        "type" : "object"
+      },
+      "VoucherDto" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "companyName" : {
+            "type" : "string"
+          },
+          "issuedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
+            "enum" : [ "ACTIVE", "USED", "EXPIRED" ],
+            "type" : "string"
+          },
+          "terms" : {
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "usedAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "validUntil" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "companyName", "issuedAt", "status", "terms", "title", "usedAt", "validUntil" ],
+        "type" : "object"
+      },
+      "VoucherOfferDto" : {
+        "properties" : {
+          "left" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "terms" : {
+            "type" : [ "string", "null" ]
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "validUntil" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        },
+        "required" : [ "left", "terms", "title", "validUntil" ],
+        "type" : "object"
+      },
+      "VoucherStatsDto" : {
+        "properties" : {
+          "issued" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "used" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "issued", "used" ],
         "type" : "object"
       }
     },
@@ -1517,7 +1610,7 @@
           "name" : "status",
           "required" : false,
           "schema" : {
-            "enum" : [ "AWAITING_PAYMENT", "PENDING", "ACTIVE", "PAUSED", "COMPLETED", "REJECTED" ],
+            "enum" : [ "PENDING", "ACTIVE", "PAUSED", "COMPLETED", "REJECTED" ],
             "type" : "string"
           }
         }, {
@@ -1658,7 +1751,7 @@
           "name" : "decision",
           "required" : true,
           "schema" : {
-            "enum" : [ "AWAITING_PAYMENT", "PENDING", "ACTIVE", "PAUSED", "COMPLETED", "REJECTED" ],
+            "enum" : [ "PENDING", "ACTIVE", "PAUSED", "COMPLETED", "REJECTED" ],
             "type" : "string"
           }
         }, {
@@ -2009,7 +2102,7 @@
     },
     "/admin/stats" : {
       "get" : {
-        "operationId" : "stats",
+        "operationId" : "stats_1",
         "responses" : {
           "200" : {
             "content" : {
@@ -2254,7 +2347,7 @@
     },
     "/auth/phone-verifications/{verificationId}" : {
       "get" : {
-        "operationId" : "check_1",
+        "operationId" : "check_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "verificationId",
@@ -2485,33 +2578,6 @@
         "tags" : [ "company-campaign-image-controller" ]
       }
     },
-    "/company/campaigns/{id}/pay" : {
-      "post" : {
-        "operationId" : "pay",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "id",
-          "required" : true,
-          "schema" : {
-            "format" : "int64",
-            "type" : "integer"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/PayCampaignResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "company-controller" ]
-      }
-    },
     "/company/campaigns/{id}/status" : {
       "patch" : {
         "operationId" : "setStatus",
@@ -2528,7 +2594,7 @@
           "name" : "status",
           "required" : true,
           "schema" : {
-            "enum" : [ "AWAITING_PAYMENT", "PENDING", "ACTIVE", "PAUSED", "COMPLETED", "REJECTED" ],
+            "enum" : [ "PENDING", "ACTIVE", "PAUSED", "COMPLETED", "REJECTED" ],
             "type" : "string"
           }
         } ],
@@ -2547,25 +2613,83 @@
         "tags" : [ "company-controller" ]
       }
     },
-    "/company/payments" : {
+    "/company/campaigns/{id}/voucher-stats" : {
       "get" : {
-        "operationId" : "payments",
+        "operationId" : "stats",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        } ],
         "responses" : {
           "200" : {
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "items" : {
-                    "$ref" : "#/components/schemas/PaymentDto"
-                  },
-                  "type" : "array"
+                  "$ref" : "#/components/schemas/VoucherStatsDto"
                 }
               }
             },
             "description" : "OK"
           }
         },
-        "tags" : [ "company-controller" ]
+        "tags" : [ "company-voucher-controller" ]
+      }
+    },
+    "/company/vouchers/{code}" : {
+      "get" : {
+        "operationId" : "check_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "code",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CompanyVoucherDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "company-voucher-controller" ]
+      }
+    },
+    "/company/vouchers/{code}/use" : {
+      "post" : {
+        "operationId" : "use",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "code",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CompanyVoucherDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "company-voucher-controller" ]
       }
     },
     "/platform-settings" : {
@@ -2983,6 +3107,27 @@
           }
         },
         "tags" : [ "payout-controller" ]
+      }
+    },
+    "/viewer/vouchers" : {
+      "get" : {
+        "operationId" : "list_3",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/VoucherDto"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "viewer-voucher-controller" ]
       }
     }
   },

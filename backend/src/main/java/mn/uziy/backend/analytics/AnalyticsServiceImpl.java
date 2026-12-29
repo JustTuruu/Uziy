@@ -4,7 +4,6 @@ import java.sql.Date;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -14,10 +13,10 @@ import mn.uziy.backend.analytics.AnalyticsDtos.AnalyticsResponse;
 import mn.uziy.backend.analytics.AnalyticsDtos.Audience;
 import mn.uziy.backend.analytics.AnalyticsDtos.CampaignPerformance;
 import mn.uziy.backend.analytics.AnalyticsDtos.DailyViews;
-import mn.uziy.backend.analytics.AnalyticsDtos.SegmentBreakdown;
 import mn.uziy.backend.analytics.AnalyticsDtos.Slice;
 import mn.uziy.backend.analytics.AnalyticsDtos.Totals;
 import mn.uziy.backend.common.BadRequestException;
+import mn.uziy.backend.common.MarketCalendar;
 import mn.uziy.backend.common.Messages;
 import mn.uziy.backend.common.NotFoundException;
 import mn.uziy.backend.domain.CampaignEntity;
@@ -38,9 +37,6 @@ public class AnalyticsServiceImpl implements AnalyticsService {
 
     public static final String DAYS_OUT_OF_RANGE = "Хугацааг " + MIN_DAYS + "–" + MAX_DAYS + " хоногийн хооронд сонгоно уу";
     public static final String CAMPAIGN_NOT_FOUND = Messages.CAMPAIGN_NOT_FOUND;
-
-    /** The market's calendar: a view at 23:30 Ulaanbaatar time belongs to that day, not the UTC one. */
-    static final ZoneId MARKET_ZONE = ZoneId.of("Asia/Ulaanbaatar");
 
     private final CampaignRepository campaigns;
     private final ViewHistoryRepository views;
@@ -77,8 +73,8 @@ public class AnalyticsServiceImpl implements AnalyticsService {
         for (CampaignViewStats s : views.statsByCompany(companyId)) {
             statsById.put(s.campaignId(), s);
         }
-        OffsetDateTime paceSince = LocalDate.now(clock.withZone(MARKET_ZONE)).minusDays(PACE_DAYS - 1L)
-                .atStartOfDay(MARKET_ZONE).toOffsetDateTime();
+        OffsetDateTime paceSince = MarketCalendar.today(clock).minusDays(PACE_DAYS - 1L)
+                .atStartOfDay(MarketCalendar.ZONE).toOffsetDateTime();
         Map<Long, Long> recentById = new HashMap<>();
         for (CampaignRecentViews r : views.recentByCompany(companyId, paceSince)) {
             recentById.put(r.campaignId(), r.views());
@@ -115,9 +111,17 @@ public class AnalyticsServiceImpl implements AnalyticsService {
         double spent = spentOn(c);
         Integer target = c.getTargetViewers();
         Double reach = target == null || target <= 0 ? null : Math.min(100.0, count * 100.0 / target);
-        long remaining = c.getCostPerView() > 0 ? (long) Math.floor(c.getRemainingBudget() / c.getCostPerView()) : 0;
+        long remaining = remainingResponses(c);
         return new CampaignPerformance(c.getId(), c.getTitle(), c.getStatus(), c.hasVideo(), target, count,
                 reach, spent, rewards, perResponse(spent, count), remaining, recent, daysLeft(c, remaining, recent));
+    }
+
+    /** How many more answers the campaign can still reward: by its vouchers when it gives any, else by its budget. */
+    private static long remainingResponses(CampaignEntity c) {
+        if (c.getVouchersLeft() != null) {
+            return c.getVouchersLeft();
+        }
+        return c.getCostPerView() > 0 ? (long) Math.floor(c.getRemainingBudget() / c.getCostPerView()) : 0;
     }
 
     /** Days until the budget runs out at the last week's pace; only for a running campaign that got responses. */
@@ -129,11 +133,9 @@ public class AnalyticsServiceImpl implements AnalyticsService {
         return (int) Math.ceil(remainingResponses / perDay);
     }
 
-    /** What the company has actually used up: the budget spent so far, zero until the campaign is paid. */
+    /** What the company has actually used up: the budget spent so far (nothing before the campaign runs). */
     private static double spentOn(CampaignEntity c) {
-        return c.getPaidAt() == null && c.getStatus() == CampaignStatus.AWAITING_PAYMENT
-                ? 0.0
-                : c.getTotalBudget() - c.getRemainingBudget();
+        return c.getTotalBudget() - c.getRemainingBudget();
     }
 
     private static @Nullable Double perResponse(double spent, long responses) {
@@ -150,12 +152,12 @@ public class AnalyticsServiceImpl implements AnalyticsService {
 
     /** One row per day of the window, today last; days without a view are zero. */
     private List<DailyViews> dailySeries(long companyId, @Nullable Long campaignId, int days) {
-        LocalDate today = LocalDate.now(clock.withZone(MARKET_ZONE));
+        LocalDate today = MarketCalendar.today(clock);
         LocalDate first = today.minusDays(days - 1L);
-        OffsetDateTime since = first.atStartOfDay(MARKET_ZONE).toOffsetDateTime();
+        OffsetDateTime since = first.atStartOfDay(MarketCalendar.ZONE).toOffsetDateTime();
 
         Map<LocalDate, Long> counts = new HashMap<>();
-        for (Object[] row : views.dailyCounts(companyId, campaignId, since, MARKET_ZONE.getId())) {
+        for (Object[] row : views.dailyCounts(companyId, campaignId, since, MarketCalendar.ZONE.getId())) {
             counts.put(toLocalDate(row[0]), ((Number) row[1]).longValue());
         }
         List<DailyViews> out = new ArrayList<>();

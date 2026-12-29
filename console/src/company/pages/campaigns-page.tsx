@@ -1,11 +1,12 @@
 import { Link } from "@shared/navigation";
 import { useRouter } from "@shared/navigation";
 import { useEffect, useState } from "react";
-import { ClipboardList, CreditCard, Play, Plus } from "lucide-react";
+import { ClipboardList, Play, Plus } from "lucide-react";
 import { CampaignStatusBadge } from "@company/components/campaign-status-badge";
 import { Button, Card, CardBody, PageHeader } from "@uziy/ui";
 import { ApiError, auth, companyApi, type Campaign } from "@company/lib/api";
-import { formatNumber, formatTugrik, relativeTime } from "@company/lib/utils";
+import { campaignFunds, rewardLabel } from "@shared/reward";
+import { formatNumber, relativeTime } from "@company/lib/utils";
 
 export default function CampaignsPage() {
   const router = useRouter();
@@ -65,10 +66,7 @@ export default function CampaignsPage() {
       {list && list.length > 0 && (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {list.map((c) => {
-            const spent = c.totalBudget - c.remainingBudget;
-            const spendPct =
-              c.totalBudget > 0 ? Math.round((spent / c.totalBudget) * 100) : 0;
-            const awaitingPayment = c.status === "AWAITING_PAYMENT";
+            const funds = campaignFunds(c);
 
             return (
               <Link key={c.id} href={`/campaigns/${c.id}`} className="group">
@@ -111,7 +109,7 @@ export default function CampaignsPage() {
                       />
                       <Stat
                         label="Урамшуулал / үзэгч"
-                        value={formatTugrik(c.rewardPerUser)}
+                        value={rewardLabel(c)}
                       />
                       <Stat
                         label="Зорилтот"
@@ -123,37 +121,20 @@ export default function CampaignsPage() {
                       />
                     </div>
 
-                    {awaitingPayment ? (
-                      // The whole card links to the detail page, which hosts
-                      // the payment card — so this is styled as the CTA.
-                      <div className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-[color-mix(in_oklab,var(--color-warning)_35%,transparent)] bg-[color-mix(in_oklab,var(--color-warning)_10%,transparent)] px-3 py-2">
-                        <div className="text-xs text-[var(--color-text-secondary)]">
-                          Төлөх дүн
-                          <div className="font-mono text-sm font-bold text-[var(--color-text-primary)]">
-                            {formatTugrik(c.totalBudget)}
-                          </div>
-                        </div>
-                        <span className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--color-primary)] px-3 text-xs font-semibold text-[var(--color-on-primary)] group-hover:bg-[var(--color-primary-dark)]">
-                          <CreditCard size={14} /> Төлөх
+                    <div className="mt-4">
+                      <div className="mb-1 flex items-center justify-between text-xs text-[var(--color-text-secondary)]">
+                        <span>Зарцуулалт</span>
+                        <span className="font-mono text-[var(--color-text-primary)]">
+                          {funds.spent} / {funds.total}
                         </span>
                       </div>
-                    ) : (
-                      <div className="mt-4">
-                        <div className="mb-1 flex items-center justify-between text-xs text-[var(--color-text-secondary)]">
-                          <span>Төсөв</span>
-                          <span className="font-mono text-[var(--color-text-primary)]">
-                            {formatTugrik(spent)} /{" "}
-                            {formatTugrik(c.totalBudget)}
-                          </span>
-                        </div>
-                        <div className="h-1.5 overflow-hidden rounded-full bg-[var(--color-divider)]">
-                          <div
-                            className="h-full bg-[var(--color-primary)]"
-                            style={{ width: `${spendPct}%` }}
-                          />
-                        </div>
+                      <div className="h-1.5 overflow-hidden rounded-full bg-[var(--color-divider)]">
+                        <div
+                          className="h-full bg-[var(--color-primary)]"
+                          style={{ width: `${funds.spentPercent}%` }}
+                        />
                       </div>
-                    )}
+                    </div>
                   </CardBody>
                 </Card>
               </Link>

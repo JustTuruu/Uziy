@@ -33,7 +33,6 @@ const stats = (
   activeCampaigns: 0,
   pendingCampaigns,
   pendingPayouts,
-  awaitingPaymentCampaigns: 0,
   commissionPercent: 30,
   commissionRate: 0.3,
 });

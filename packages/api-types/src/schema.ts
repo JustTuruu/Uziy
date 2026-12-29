@@ -265,7 +265,7 @@ export type paths = {
             path?: never;
             cookie?: never;
         };
-        get: operations["stats"];
+        get: operations["stats_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -409,7 +409,7 @@ export type paths = {
             path?: never;
             cookie?: never;
         };
-        get: operations["check_1"];
+        get: operations["check_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -514,22 +514,6 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
-    "/company/campaigns/{id}/pay": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["pay"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/company/campaigns/{id}/status": {
         parameters: {
             query?: never;
@@ -546,16 +530,48 @@ export type paths = {
         patch: operations["setStatus"];
         trace?: never;
     };
-    "/company/payments": {
+    "/company/campaigns/{id}/voucher-stats": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["payments"];
+        get: operations["stats"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/company/vouchers/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["check_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/company/vouchers/{code}/use": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["use"];
         delete?: never;
         options?: never;
         head?: never;
@@ -770,6 +786,22 @@ export type paths = {
         patch?: never;
         trace?: never;
     };
+    "/viewer/vouchers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_3"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 };
 export type webhooks = Record<string, never>;
 export type components = {
@@ -793,8 +825,6 @@ export type components = {
         AdminStats: {
             /** Format: int64 */
             activeCampaigns: number;
-            /** Format: int64 */
-            awaitingPaymentCampaigns: number;
             /** Format: int32 */
             commissionPercent: number;
             /** Format: double */
@@ -858,14 +888,14 @@ export type components = {
             maxAge: number;
             /** Format: int32 */
             minAge: number;
-            /** Format: date-time */
-            paidAt: string | null;
             /** Format: double */
             remainingBudget: number;
+            /** @enum {string} */
+            rewardKind: "MONEY" | "MONEY_AND_VOUCHER" | "VOUCHER";
             /** Format: double */
             rewardPerUser: number;
             /** @enum {string} */
-            status: "AWAITING_PAYMENT" | "PENDING" | "ACTIVE" | "PAUSED" | "COMPLETED" | "REJECTED";
+            status: "PENDING" | "ACTIVE" | "PAUSED" | "COMPLETED" | "REJECTED";
             targetCity: string;
             /** @enum {string} */
             targetGender: "ALL" | "MALE" | "FEMALE";
@@ -876,6 +906,7 @@ export type components = {
             /** Format: double */
             totalBudget: number;
             videoUrl: string;
+            voucher: components["schemas"]["VoucherOfferDto"] | null;
         };
         CampaignPerformance: {
             /** Format: int64 */
@@ -898,7 +929,7 @@ export type components = {
             /** Format: double */
             spent: number;
             /** @enum {string} */
-            status: "AWAITING_PAYMENT" | "PENDING" | "ACTIVE" | "PAUSED" | "COMPLETED" | "REJECTED";
+            status: "PENDING" | "ACTIVE" | "PAUSED" | "COMPLETED" | "REJECTED";
             /** Format: int32 */
             targetViewers: number | null;
             title: string;
@@ -915,6 +946,20 @@ export type components = {
             /** Format: int64 */
             id: number;
             phoneNumber: string;
+        };
+        CompanyVoucherDto: {
+            /** Format: int64 */
+            campaignId: number;
+            campaignTitle: string;
+            code: string;
+            /** @enum {string} */
+            status: "ACTIVE" | "USED" | "EXPIRED";
+            terms: string | null;
+            title: string;
+            /** Format: date-time */
+            usedAt: string | null;
+            /** Format: date */
+            validUntil: string;
         };
         ConsoleLoginVerifiedRes: {
             deviceToken: string;
@@ -941,6 +986,8 @@ export type components = {
             /** Format: int32 */
             minAge?: number;
             questions?: components["schemas"]["NewQuestion"][];
+            /** @enum {string} */
+            rewardKind?: "MONEY" | "MONEY_AND_VOUCHER" | "VOUCHER";
             /** Format: double */
             rewardPerUser?: number;
             targetCity?: string;
@@ -952,6 +999,7 @@ export type components = {
             /** Format: double */
             totalBudget?: number;
             videoUrl?: string;
+            voucher?: components["schemas"]["NewVoucher"];
         };
         CreateCompanyReq: {
             companyName: string;
@@ -1000,6 +1048,7 @@ export type components = {
             thumbnailUrl: string | null;
             title: string;
             videoUrl: string;
+            voucherTitle: string | null;
         };
         Filter: {
             ageBand: string | null;
@@ -1045,6 +1094,12 @@ export type components = {
             required?: boolean;
             type: string;
         };
+        NewVoucher: {
+            terms?: string;
+            title: string;
+            /** Format: date */
+            validUntil: string;
+        };
         OptionBySegment: {
             counts: number[];
             label: string;
@@ -1068,28 +1123,6 @@ export type components = {
             reportableQuestions: number;
             /** Format: int64 */
             viewers: number;
-        };
-        PayCampaignResponse: {
-            campaign: components["schemas"]["CampaignDto"];
-            payment: components["schemas"]["PaymentDto"];
-        };
-        PaymentDto: {
-            /** Format: double */
-            amount: number;
-            /** Format: int64 */
-            campaignId: number;
-            campaignTitle: string;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: int64 */
-            id: number;
-            /** Format: date-time */
-            paidAt: string | null;
-            /** @enum {string} */
-            provider: "SIMULATED" | "QPAY" | "BANK_TRANSFER";
-            reference: string;
-            /** @enum {string} */
-            status: "PAID" | "FAILED" | "REFUNDED";
         };
         PayoutDto: {
             accountName: string;
@@ -1205,6 +1238,7 @@ export type components = {
             newBalance: number;
             /** Format: double */
             rewardPaid: number;
+            voucher: components["schemas"]["VoucherDto"] | null;
         };
         SegmentBreakdown: {
             options: components["schemas"]["OptionBySegment"][];
@@ -1299,8 +1333,37 @@ export type components = {
             /** Format: double */
             rewardPaid: number;
             title: string;
+            voucherTitle: string | null;
             /** Format: date-time */
             watchedAt: string;
+        };
+        VoucherDto: {
+            code: string;
+            companyName: string;
+            /** Format: date-time */
+            issuedAt: string;
+            /** @enum {string} */
+            status: "ACTIVE" | "USED" | "EXPIRED";
+            terms: string | null;
+            title: string;
+            /** Format: date-time */
+            usedAt: string | null;
+            /** Format: date */
+            validUntil: string;
+        };
+        VoucherOfferDto: {
+            /** Format: int32 */
+            left: number;
+            terms: string | null;
+            title: string;
+            /** Format: date */
+            validUntil: string;
+        };
+        VoucherStatsDto: {
+            /** Format: int64 */
+            issued: number;
+            /** Format: int64 */
+            used: number;
         };
     };
     responses: never;
@@ -1359,7 +1422,7 @@ export interface operations {
         parameters: {
             query?: {
                 companyId?: number;
-                status?: "AWAITING_PAYMENT" | "PENDING" | "ACTIVE" | "PAUSED" | "COMPLETED" | "REJECTED";
+                status?: "PENDING" | "ACTIVE" | "PAUSED" | "COMPLETED" | "REJECTED";
             };
             header?: never;
             path?: never;
@@ -1455,7 +1518,7 @@ export interface operations {
         parameters: {
             query: {
                 commissionPercent?: number;
-                decision: "AWAITING_PAYMENT" | "PENDING" | "ACTIVE" | "PAUSED" | "COMPLETED" | "REJECTED";
+                decision: "PENDING" | "ACTIVE" | "PAUSED" | "COMPLETED" | "REJECTED";
             };
             header?: never;
             path: {
@@ -1739,7 +1802,7 @@ export interface operations {
             };
         };
     };
-    stats: {
+    stats_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -1939,7 +2002,7 @@ export interface operations {
             };
         };
     };
-    check_1: {
+    check_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -2145,32 +2208,10 @@ export interface operations {
             };
         };
     };
-    pay: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PayCampaignResponse"];
-                };
-            };
-        };
-    };
     setStatus: {
         parameters: {
             query: {
-                status: "AWAITING_PAYMENT" | "PENDING" | "ACTIVE" | "PAUSED" | "COMPLETED" | "REJECTED";
+                status: "PENDING" | "ACTIVE" | "PAUSED" | "COMPLETED" | "REJECTED";
             };
             header?: never;
             path: {
@@ -2191,11 +2232,13 @@ export interface operations {
             };
         };
     };
-    payments: {
+    stats: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                id: number;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -2206,7 +2249,51 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["PaymentDto"][];
+                    "*/*": components["schemas"]["VoucherStatsDto"];
+                };
+            };
+        };
+    };
+    check_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CompanyVoucherDto"];
+                };
+            };
+        };
+    };
+    use: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CompanyVoucherDto"];
                 };
             };
         };
@@ -2580,6 +2667,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PayoutDto"];
+                };
+            };
+        };
+    };
+    list_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VoucherDto"][];
                 };
             };
         };

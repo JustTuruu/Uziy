@@ -3,8 +3,11 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../models/reward.dart';
 import '../../models/survey_question.dart';
+import '../../models/voucher.dart';
 import '../../widgets/ui.dart';
+import '../wallet/voucher_widgets.dart';
 
 // Presentational pieces of the survey flow + pure helpers.
 //
@@ -373,7 +376,7 @@ class OptionTile extends StatelessWidget {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: wrong ? context.colors.danger : null,
-                        gradient: wrong ? null : context.gradients.gold,
+                        gradient: wrong ? null : context.gradients.action,
                       ),
                       alignment: Alignment.center,
                       child: Icon(
@@ -383,7 +386,7 @@ class OptionTile extends StatelessWidget {
                         // both themes (white on red, graphite on pink).
                         color: wrong
                             ? context.colors.surface
-                            : context.colors.onPrimary,
+                            : context.colors.onActionFill,
                       ),
                     ),
                   ),
@@ -426,10 +429,10 @@ class _LetterBadge extends StatelessWidget {
       height: 34,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        gradient: selected ? context.gradients.gold : _idle(context),
+        gradient: selected ? context.gradients.action : _idle(context),
         boxShadow: selected
             ? AppShadows.glow(
-                context.colors.primary,
+                context.colors.actionFill,
                 strength: 0.5,
                 blur: 10,
                 offset: const Offset(0, 3),
@@ -443,7 +446,7 @@ class _LetterBadge extends StatelessWidget {
               context.textStyles.label.copyWith(
                 fontWeight: FontWeight.w800,
                 color: selected
-                    ? context.colors.onPrimary
+                    ? context.colors.onActionFill
                     : context.colors.textSecondary,
               ),
             ),
@@ -477,11 +480,11 @@ class _CheckboxBadge extends StatelessWidget {
           width: 26,
           height: 26,
           decoration: BoxDecoration(
-            color: selected ? context.colors.primary : Colors.transparent,
+            color: selected ? context.colors.actionFill : Colors.transparent,
             borderRadius: AppRadii.brXs,
             border: Border.all(
               color: selected
-                  ? context.colors.primary
+                  ? context.colors.actionFill
                   : context.colors.borderStrong,
               width: 1.5,
             ),
@@ -494,7 +497,7 @@ class _CheckboxBadge extends StatelessWidget {
             child: Icon(
               Icons.check_rounded,
               size: 18,
-              color: context.colors.onPrimary,
+              color: context.colors.onActionFill,
             ),
           ),
         ),
@@ -796,13 +799,19 @@ class RewardCelebration extends StatelessWidget {
     super.key,
     required this.reward,
     required this.onContinue,
+    this.voucher,
   });
 
   final num reward;
+
+  /// The voucher that came with the reward, or was the whole reward.
+  final Voucher? voucher;
   final VoidCallback onContinue;
 
   static const String title = 'Урамшуулал таны хэтэвчинд орлоо';
   static const String subtitle = 'Хэтэвч рүү шууд орлоо';
+  static const String voucherTitle = 'Тасалбар таны хэтэвчинд орлоо';
+  static const String voucherSubtitle = 'Хэтэвч хэсгээс нээж, үзүүлээрэй';
 
   /// The survey is over: the button closes the sheet (owner, 2026-10-21:
   /// 'Дууссан', not a promise of another video).
@@ -811,6 +820,8 @@ class RewardCelebration extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final voucher = this.voucher;
+    final hasMoney = Reward(reward, voucherTitle: voucher?.title).hasMoney;
 
     return Stack(
       clipBehavior: Clip.none,
@@ -852,24 +863,30 @@ class RewardCelebration extends StatelessWidget {
               const _RewardMedallion(),
               const SizedBox(height: AppSpacing.xxl),
               Text(
-                title,
+                hasMoney ? title : voucherTitle,
                 textAlign: TextAlign.center,
                 style: context.textStyles.title,
               ),
-              const SizedBox(height: AppSpacing.sm),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                // A plain action-colour amount: no gradient text.
-                child: AnimatedMoney(
-                  value: reward,
-                  withSign: true,
-                  textAlign: TextAlign.center,
-                  style: context.textStyles.moneyLarge.copyWith(
-                    fontSize: 46,
-                    color: context.colors.primary,
+              if (hasMoney) ...[
+                const SizedBox(height: AppSpacing.sm),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  // A plain action-colour amount: no gradient text.
+                  child: AnimatedMoney(
+                    value: reward,
+                    withSign: true,
+                    textAlign: TextAlign.center,
+                    style: context.textStyles.moneyLarge.copyWith(
+                      fontSize: 46,
+                      color: context.colors.primary,
+                    ),
                   ),
                 ),
-              ),
+              ],
+              if (voucher != null) ...[
+                const SizedBox(height: AppSpacing.lg),
+                VoucherCard(voucher: voucher),
+              ],
               const SizedBox(height: AppSpacing.md),
               Row(
                 mainAxisSize: MainAxisSize.min,
@@ -882,7 +899,7 @@ class RewardCelebration extends StatelessWidget {
                   const SizedBox(width: 6),
                   Flexible(
                     child: Text(
-                      subtitle,
+                      voucher == null ? subtitle : voucherSubtitle,
                       textAlign: TextAlign.center,
                       style: context.textStyles.bodySmall,
                     ),

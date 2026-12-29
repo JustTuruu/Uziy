@@ -76,8 +76,8 @@ class AnalyticsIntegrationTest {
         otherCompany = insertUser("70100002", "COMPANY", null, null, null, "OtherCo");
         campaign = jdbc.queryForObject("""
                 INSERT INTO campaigns (company_id, title, duration_seconds, total_budget, remaining_budget,
-                    cost_per_view, reward_per_user, status, target_viewers, paid_at)
-                VALUES (?, 'A', 30, 10000, 4000, 1000, 700, 'ACTIVE', 10, NOW()) RETURNING id""",
+                    cost_per_view, reward_per_user, status, target_viewers)
+                VALUES (?, 'A', 30, 10000, 4000, 1000, 700, 'ACTIVE', 10) RETURNING id""",
                 Long.class, company);
         singleChoice = jdbc.queryForObject("""
                 INSERT INTO survey_questions (campaign_id, position, prompt, q_type, options_json)
@@ -173,8 +173,8 @@ class AnalyticsIntegrationTest {
         long segCo = insertUser("70300001", "COMPANY", null, null, null, "SegCo");
         long segCampaign = jdbc.queryForObject("""
                 INSERT INTO campaigns (company_id, title, duration_seconds, total_budget, remaining_budget,
-                    cost_per_view, reward_per_user, status, target_viewers, paid_at)
-                VALUES (?, 'S', 30, 10000, 0, 1000, 700, 'ACTIVE', 10, NOW()) RETURNING id""",
+                    cost_per_view, reward_per_user, status, target_viewers)
+                VALUES (?, 'S', 30, 10000, 0, 1000, 700, 'ACTIVE', 10) RETURNING id""",
                 Long.class, segCo);
         long question = jdbc.queryForObject("""
                 INSERT INTO survey_questions (campaign_id, position, prompt, q_type, options_json)
@@ -234,8 +234,8 @@ class AnalyticsIntegrationTest {
         long oldCo = insertUser("70100003", "COMPANY", null, null, null, "OldCo");
         long oldCampaign = jdbc.queryForObject("""
                 INSERT INTO campaigns (company_id, title, duration_seconds, total_budget, remaining_budget,
-                    cost_per_view, reward_per_user, status, target_viewers, paid_at)
-                VALUES (?, 'Old', 30, 10000, 9000, 1000, 700, 'COMPLETED', 10, NOW() - INTERVAL '300 days')
+                    cost_per_view, reward_per_user, status, target_viewers)
+                VALUES (?, 'Old', 30, 10000, 9000, 1000, 700, 'COMPLETED', 10)
                 RETURNING id""", Long.class, oldCo);
         long question = jdbc.queryForObject("""
                 INSERT INTO survey_questions (campaign_id, position, prompt, q_type, options_json)

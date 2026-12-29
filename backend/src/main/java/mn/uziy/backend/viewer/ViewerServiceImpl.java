@@ -1,11 +1,13 @@
 package mn.uziy.backend.viewer;
 
+import java.time.Clock;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import mn.uziy.backend.auth.Me;
 import mn.uziy.backend.auth.MeMapper;
+import mn.uziy.backend.common.MarketCalendar;
 import mn.uziy.backend.common.Messages;
 import mn.uziy.backend.common.NotFoundException;
 import mn.uziy.backend.domain.CampaignEntity;
@@ -34,12 +36,14 @@ public class ViewerServiceImpl implements ViewerService {
     private final QuestionMapper questionMapper;
     private final ViewHistoryMapper historyMapper;
     private final PriorCompletions priorCompletions;
+    private final Clock clock;
 
     public ViewerServiceImpl(UserRepository users, CampaignRepository campaigns,
                              SurveyQuestionRepository questions, ViewHistoryRepository views,
                              MeMapper meMapper, FeedItemMapper feedMapper,
                              QuestionMapper questionMapper, ViewHistoryMapper historyMapper,
-                             PriorCompletions priorCompletions) {
+                             PriorCompletions priorCompletions, Clock clock) {
+        this.clock = clock;
         this.priorCompletions = priorCompletions;
         this.views = views;
         this.historyMapper = historyMapper;
@@ -67,7 +71,8 @@ public class ViewerServiceImpl implements ViewerService {
                 user.getId(),
                 TargetGender.valueOf(user.getGender().name()),
                 user.getAge(),
-                user.getCity());
+                user.getCity(),
+                MarketCalendar.today(clock));
         // Campaigns earned under a deleted account of the same number are done for this one too.
         Set<Long> inherited = priorCompletions.inheritedCampaignIds(user.getId());
         if (!inherited.isEmpty()) {

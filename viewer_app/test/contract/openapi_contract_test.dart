@@ -38,13 +38,15 @@ const _models = [
   _Model('lib/models/user.dart', 'AppUser', 'Me'),
   _Model('lib/models/view_history_item.dart', 'ViewHistoryItem',
       'ViewHistoryItemDto'),
+  _Model('lib/models/voucher.dart', 'Voucher', 'VoucherDto'),
+  _Model('lib/services/viewer_service.dart', 'RewardResult', 'RewardResult'),
 ];
 
 final _key = RegExp(r"json\['(\w+)'\]");
 
 /// `json['x'] as int` / `(json['x'] as num)` — read as if always present.
-final _castWithoutNull =
-    RegExp(r"json\['(\w+)'\]\s+as\s+(?:num|int|double|String|bool|List|Map)(?![?\w<])");
+final _castWithoutNull = RegExp(
+    r"json\['(\w+)'\]\s+as\s+(?:num|int|double|String|bool|List|Map)(?![?\w<])");
 
 /// The source of [className] in [source]: from its declaration to the next
 /// top-level class (or the end of the file).
@@ -72,24 +74,32 @@ bool mayBeNull(Map property) {
   final type = property['type'];
   if (type is List && type.contains('null')) return true;
   final oneOf = property['oneOf'];
-  return oneOf is List && oneOf.any((s) => (s as Map)['type'] == 'null' ||
-      (s['type'] is List && (s['type'] as List).contains('null')));
+  return oneOf is List &&
+      oneOf.any((s) =>
+          (s as Map)['type'] == 'null' ||
+          (s['type'] is List && (s['type'] as List).contains('null')));
 }
 
 void main() {
-  final spec = jsonDecode(File(_specPath).readAsStringSync())
-      as Map<String, dynamic>;
+  final spec =
+      jsonDecode(File(_specPath).readAsStringSync()) as Map<String, dynamic>;
   final schemas = (spec['components'] as Map)['schemas'] as Map;
 
   group('the helpers read what they should', () {
     test('null is read from a type list and from oneOf', () {
-      expect(mayBeNull({'type': ['string', 'null']}), isTrue);
+      expect(
+          mayBeNull({
+            'type': ['string', 'null']
+          }),
+          isTrue);
       expect(mayBeNull({'type': 'string'}), isFalse);
       expect(
           mayBeNull({
             'oneOf': [
               {r'$ref': '#/x'},
-              {'type': ['null']},
+              {
+                'type': ['null']
+              },
             ]
           }),
           isTrue);
@@ -125,9 +135,8 @@ void main() {
       });
 
       test('a key read without a null check is always sent, never null', () {
-        final required = ((schema!['required'] as List?) ?? const [])
-            .cast<String>()
-            .toSet();
+        final required =
+            ((schema!['required'] as List?) ?? const []).cast<String>().toSet();
         final properties = schema['properties'] as Map;
         final nullable = {
           for (final MapEntry(:key, :value) in properties.entries)

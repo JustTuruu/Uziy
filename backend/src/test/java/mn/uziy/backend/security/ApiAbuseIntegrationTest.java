@@ -496,7 +496,7 @@ class ApiAbuseIntegrationTest extends AbstractApiIntegrationTest {
     void aViewerCannotSubmitForACampaignThatIsNotRunning() throws Exception {
         long company = company();
         long viewer = viewer(0);
-        for (String status : new String[] {"PENDING", "PAUSED", "COMPLETED", "REJECTED", "AWAITING_PAYMENT"}) {
+        for (String status : new String[] {"PENDING", "PAUSED", "COMPLETED", "REJECTED"}) {
             long campaign = campaign(company, status, "ALL", 0, 100, "ALL");
             long q = question(campaign, 1, "TEXT", "[]", true);
 

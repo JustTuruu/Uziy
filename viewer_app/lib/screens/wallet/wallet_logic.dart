@@ -301,7 +301,7 @@ String payoutDecisionMessage(PayoutRequest p) => switch (p.status) {
 const String kWalletHistoryTitle = 'Хэтэвчний түүх';
 const String kWalletHistoryEmptyTitle = 'Түүх хоосон байна';
 const String kWalletHistoryEmptyMessage =
-    'Урамшуулал авах, мөнгө татах бүрт энд бүртгэгдэнэ.';
+    'Мөнгөн урамшуулал авах, мөнгө татах бүрт энд бүртгэгдэнэ.';
 const String kWalletIncomeLabel = 'Нийт орлого';
 const String kWalletSpendingLabel = 'Нийт зарлага';
 
@@ -331,13 +331,16 @@ class PayoutEntry extends WalletEntry {
   DateTime get at => payout.requestedAt;
 }
 
-/// Rewards and payout requests merged into one list, newest first.
+/// Rewards and payout requests merged into one list, newest first. A survey
+/// that gave only a voucher moved no money, so it is not a line here (the
+/// voucher has its own section).
 List<WalletEntry> buildWalletHistory(
   List<ViewHistoryItem> rewards,
   List<PayoutRequest> payouts,
 ) =>
     [
-      for (final r in rewards) RewardEntry(r),
+      for (final r in rewards)
+        if (r.reward.hasMoney) RewardEntry(r),
       for (final p in payouts) PayoutEntry(p),
     ]..sort((a, b) => b.at.compareTo(a.at));
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:viewer_app/models/reward.dart';
 import 'package:viewer_app/widgets/ui.dart';
 
 /// Adversarial tests for the Gold Noir kit: the ways screen code is likely
@@ -474,7 +475,8 @@ void main() {
   group('chips under pressure', () {
     testWidgets('RewardChip clamps OS text scale inside its fixed pill',
         (tester) async {
-      await pumpKit(tester, const RewardChip(amount: 700), textScale: 3.0);
+      await pumpKit(tester, const RewardChip(reward: Reward(700)),
+          textScale: 3.0);
       expect(tester.takeException(), isNull);
       final text = tester.widget<Text>(find.text('+700 ₮'));
       expect(text.textScaler!.scale(10), 10 * RewardChip.maxTextScale);
@@ -490,7 +492,7 @@ void main() {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              RewardChip(amount: 1234567, size: RewardChipSize.large),
+              RewardChip(reward: Reward(1234567), size: RewardChipSize.large),
               TagChip(label: 'Маш урт шошго текст', icon: Icons.schedule),
             ],
           ),
@@ -711,7 +713,7 @@ void main() {
                           icon: Icons.schedule_rounded,
                           tone: TagTone.glass,
                         ),
-                        RewardChip(amount: 700),
+                        RewardChip(reward: Reward(700)),
                       ],
                     ),
                   ),

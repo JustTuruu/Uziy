@@ -91,7 +91,7 @@ class ChatBubble extends StatelessWidget {
           vertical: AppSpacing.md,
         ),
         decoration: BoxDecoration(
-          color: fromViewer ? c.primary : c.surface,
+          color: fromViewer ? c.actionFill : c.surface,
           border: fromViewer ? null : Border.all(color: c.border),
           borderRadius: BorderRadius.only(
             topLeft: _round,
@@ -103,7 +103,7 @@ class ChatBubble extends StatelessWidget {
         child: Text(
           text,
           style: fromViewer
-              ? context.textStyles.bodyStrong.copyWith(color: c.onPrimary)
+              ? context.textStyles.bodyStrong.copyWith(color: c.onActionFill)
               : context.textStyles.body,
         ),
       ),

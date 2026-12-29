@@ -161,7 +161,8 @@ class _Stat extends StatelessWidget {
   }
 }
 
-/// One watched video: title, company · day · time, and the reward paid.
+/// One answered survey: title, company · day · time, and what it gave (money,
+/// a voucher or both).
 class HistoryRow extends StatelessWidget {
   const HistoryRow({
     super.key,
@@ -191,12 +192,25 @@ class HistoryRow extends StatelessWidget {
       iconColor: iconColor ?? context.colors.accent,
       label: item.title,
       subtitle: subtitle,
-      trailing: Text(
-        formatTugrik(item.rewardPaid, withSign: true),
-        style: context.textStyles.body.copyWith(
-          color: context.colors.success,
-          fontWeight: FontWeight.w700,
-        ),
+      trailing: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          if (item.reward.hasMoney)
+            Text(
+              formatTugrik(item.rewardPaid, withSign: true),
+              style: context.textStyles.body.copyWith(
+                color: context.colors.success,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          if (item.reward.hasVoucher)
+            Text(
+              RewardChip.voucherOnlyLabel,
+              style: context.textStyles.label
+                  .copyWith(color: context.colors.primary),
+            ),
+        ],
       ),
     );
   }

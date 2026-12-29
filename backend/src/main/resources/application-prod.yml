@@ -6,8 +6,6 @@ uziy:
     secret: ${JWT_SECRET}
   privacy:
     phone-hash-secret: ${PHONE_HASH_SECRET}
-  payments:
-    simulated: false
   phone-verification:
     provider: ${PHONE_VERIFICATION_PROVIDER}
     verify-mn:

@@ -39,6 +39,7 @@ class FeedSummary {
     required this.totalReward,
     required this.videoCount,
     required this.surveyCount,
+    this.voucherCount = 0,
   });
 
   static const FeedSummary empty =
@@ -54,6 +55,13 @@ class FeedSummary {
   /// Survey-only campaigns.
   final int surveyCount;
 
+  /// Campaigns that also, or only, give a voucher.
+  final int voucherCount;
+
+  /// Nothing here pays money but there are vouchers: the hero counts those
+  /// instead of promising '0 ₮'.
+  bool get onlyVouchers => totalReward == 0 && voucherCount > 0;
+
   int get itemCount => videoCount + surveyCount;
   bool get isEmpty => itemCount == 0;
 
@@ -65,14 +73,16 @@ class FeedSummary {
       other is FeedSummary &&
       other.totalReward == totalReward &&
       other.videoCount == videoCount &&
-      other.surveyCount == surveyCount;
+      other.surveyCount == surveyCount &&
+      other.voucherCount == voucherCount;
 
   @override
-  int get hashCode => Object.hash(totalReward, videoCount, surveyCount);
+  int get hashCode =>
+      Object.hash(totalReward, videoCount, surveyCount, voucherCount);
 
   @override
-  String toString() =>
-      'FeedSummary(total: $totalReward, videos: $videoCount, surveys: $surveyCount)';
+  String toString() => 'FeedSummary(total: $totalReward, videos: $videoCount, '
+      'surveys: $surveyCount, vouchers: $voucherCount)';
 }
 
 /// Totals and counts for [feed].
@@ -97,18 +107,27 @@ FeedSummary summarizeFeed(List<Campaign> feed) {
     totalReward: total.round(),
     videoCount: videos,
     surveyCount: surveys,
+    voucherCount: feed.where((c) => c.reward.hasVoucher).length,
   );
 }
 
+/// '2 тасалбар'.
+String voucherCountLabel(FeedSummary s) => '${s.voucherCount} тасалбар';
+
 /// Caption under the hero amount: '2 видео · 1 судалгаа', or just the
-/// non-zero part ('3 видео', '1 судалгаа'). Empty string for an empty feed.
+/// non-zero part ('3 видео', '1 судалгаа'), plus the vouchers beside the
+/// money ('… · 1 тасалбар'; alone they are already the big line). Empty string for an empty feed.
 String summaryCaption(FeedSummary s) {
   final parts = [
     if (s.videoCount > 0) '${s.videoCount} видео',
     if (s.surveyCount > 0) '${s.surveyCount} судалгаа',
+    if (s.voucherCount > 0 && !s.onlyVouchers) voucherCountLabel(s),
   ];
   return parts.join(' · ');
 }
+
+/// Under the last card of the Home pile.
+const String kFeedEndNote = 'Бүгдийг үзлээ. Шинэ судалгаа энд нэмэгдэнэ.';
 
 /// The filter bar only appears when the feed mixes videos and surveys;
 /// otherwise every tab but one would be empty.
@@ -134,7 +153,7 @@ String campaignSemanticLabel(Campaign c) {
     c.title.trim(),
     c.companyName.trim(),
     kind,
-    'Урамшуулал ${formatTugrik(c.rewardPerUser, withSign: true)}',
+    'Урамшуулал ${c.reward.label}',
   ].where((p) => p.isNotEmpty);
   return parts.join('. ');
 }

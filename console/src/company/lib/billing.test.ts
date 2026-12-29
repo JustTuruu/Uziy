@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { Campaign, Payment } from "./api";
+import type { Campaign } from "./api";
 import {
-  PAYMENT_STATUS_LABEL,
   campaignInvoice,
   summarizeCampaignBudgets,
-  summarizePayments,
 } from "./billing";
 
 function campaign(over: Partial<Campaign> = {}): Campaign {
@@ -24,31 +22,17 @@ function campaign(over: Partial<Campaign> = {}): Campaign {
     rewardPerUser: 700,
     targetViewers: 1_000,
     commissionPercent: 30,
-    paidAt: null,
-    status: "AWAITING_PAYMENT",
+    status: "PENDING",
     createdAt: "2026-09-28T10:00:00Z",
     thumbnailUrl: null,
-    ...over,
-  };
-}
-
-function payment(over: Partial<Payment> = {}): Payment {
-  return {
-    id: 1,
-    campaignId: 1,
-    campaignTitle: "Шинэ 5G багц",
-    amount: 1_000_000,
-    provider: "SIMULATED",
-    status: "PAID",
-    reference: "UZ-20260928-1",
-    createdAt: "2026-09-28T10:00:00Z",
-    paidAt: "2026-09-28T10:00:05Z",
+    rewardKind: "MONEY",
+    voucher: null,
     ...over,
   };
 }
 
 describe("campaignInvoice", () => {
-  it("shows what is paid and what the viewers get, never the platform's cut", () => {
+  it("shows what the company owes and what the viewers get, never the platform's cut", () => {
     expect(campaignInvoice(campaign())).toEqual({
       payable: 1_000_000,
       targetViewers: 1_000,
@@ -79,49 +63,14 @@ describe("campaignInvoice", () => {
   });
 });
 
-describe("summarizePayments", () => {
-  it("sums only PAID payments and finds the latest one", () => {
-    const s = summarizePayments([
-      payment({ id: 1, amount: 500_000, paidAt: "2026-09-01T00:00:00Z" }),
-      payment({ id: 2, amount: 1_000_000, paidAt: "2026-09-20T00:00:00Z" }),
-      payment({ id: 3, amount: 9_999, status: "FAILED", paidAt: null, createdAt: "2026-09-27T00:00:00Z" }),
-      payment({ id: 4, amount: 7_777, status: "REFUNDED", paidAt: "2026-09-25T00:00:00Z" }),
-    ]);
-    expect(s).toEqual({
-      totalPaid: 1_500_000,
-      paidCount: 2,
-      lastPaidAt: "2026-09-20T00:00:00Z",
-    });
-  });
-
-  it("is empty-safe", () => {
-    expect(summarizePayments([])).toEqual({ totalPaid: 0, paidCount: 0, lastPaidAt: null });
-  });
-
-  it("falls back to createdAt when paidAt is missing", () => {
-    expect(
-      summarizePayments([payment({ paidAt: null, createdAt: "2026-09-10T00:00:00Z" })])
-        .lastPaidAt,
-    ).toBe("2026-09-10T00:00:00Z");
-  });
-
-  it("labels payment statuses in Mongolian", () => {
-    expect(PAYMENT_STATUS_LABEL.PAID).toBe("Төлөгдсөн");
-  });
-});
-
 describe("summarizeCampaignBudgets", () => {
-  it("keeps unpaid campaigns out of spent/remaining and lists them separately", () => {
+  it("counts only approved campaigns: waiting and rejected budgets are not in play", () => {
     const s = summarizeCampaignBudgets([
-      campaign({ id: 1, status: "AWAITING_PAYMENT", totalBudget: 400_000, remainingBudget: 400_000 }),
+      campaign({ id: 1, status: "REJECTED", totalBudget: 400_000, remainingBudget: 400_000 }),
       campaign({ id: 2, status: "ACTIVE", totalBudget: 1_000_000, remainingBudget: 300_000 }),
       campaign({ id: 3, status: "PENDING", totalBudget: 200_000, remainingBudget: 200_000 }),
-      campaign({ id: 4, status: "ACTIVE", totalBudget: 100_000, remainingBudget: 0 }),
+      campaign({ id: 4, status: "PAUSED", totalBudget: 100_000, remainingBudget: 40_000 }),
     ]);
-    expect(s.activeCount).toBe(2);
-    expect(s.awaitingPayment.map((c) => c.id)).toEqual([1]);
-    expect(s.awaitingPaymentTotal).toBe(400_000);
-    expect(s.totalSpent).toBe(700_000 + 100_000);
-    expect(s.totalRemaining).toBe(300_000 + 200_000);
+    expect(s).toEqual({ activeCount: 1, totalSpent: 700_000 + 60_000, totalRemaining: 300_000 + 40_000 });
   });
 });

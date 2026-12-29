@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:viewer_app/models/reward.dart';
 import 'package:viewer_app/screens/home/video_widgets.dart';
 import 'package:viewer_app/widgets/ui.dart';
 
@@ -432,7 +433,8 @@ void main() {
   group('RewardHintRow', () {
     testWidgets('before the end: watch fully to earn the reward',
         (tester) async {
-      await _pump(tester, const RewardHintRow(amount: 700, completed: false));
+      await _pump(
+          tester, const RewardHintRow(reward: Reward(700), completed: false));
       await tester.pumpAndSettle();
       expect(
         find.text(
@@ -443,8 +445,32 @@ void main() {
       expect(find.byType(CoinIcon), findsOneWidget);
     });
 
+    testWidgets('a voucher is named, with the money or alone', (tester) async {
+      const title = '1 кофе үнэгүй';
+      await _pump(
+          tester,
+          const RewardHintRow(
+              reward: Reward(700, voucherTitle: title), completed: true));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+            'Судалгаанд хариулмагц +700 ₮ ба «$title» тасалбар хэтэвчинд тань орно',
+            findRichText: true),
+        findsOneWidget,
+      );
+
+      await _pump(
+          tester,
+          const RewardHintRow(
+              reward: Reward(0, voucherTitle: title), completed: true));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('₮', findRichText: true), findsNothing);
+      expect(find.byType(CoinIcon), findsNothing);
+    });
+
     testWidgets('after the end: answer the survey to earn it', (tester) async {
-      await _pump(tester, const RewardHintRow(amount: 700, completed: true));
+      await _pump(
+          tester, const RewardHintRow(reward: Reward(700), completed: true));
       await tester.pumpAndSettle();
       expect(
         find.text(

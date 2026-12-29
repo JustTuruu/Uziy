@@ -6,6 +6,7 @@ import java.util.Map;
 import mn.uziy.backend.domain.CampaignEntity;
 import mn.uziy.backend.domain.PayoutEntity;
 import mn.uziy.backend.domain.PayoutStatus;
+import mn.uziy.backend.domain.RewardKind;
 import org.junit.jupiter.api.Test;
 
 class PushMessageFactoryTest {
@@ -67,5 +68,19 @@ class PushMessageFactoryTest {
         p.setRejectReason(" ");
 
         assertThat(factory.payoutDecided(p).body()).isEqualTo("5,000 ₮ хэтэвчинд тань буцлаа");
+    }
+
+    @Test
+    void aVoucherIsNamedNextToTheMoneyOrInsteadOfIt() {
+        CampaignEntity c = NotificationTestData.campaign(1L, false);
+        c.setVoucherTitle("1 кофе үнэгүй");
+
+        c.setRewardKind(RewardKind.MONEY_AND_VOUCHER);
+        assertThat(factory.campaignLive(c, "Кофе").body())
+                .isEqualTo("Кофе · Үзээд 1,500 ₮ + «1 кофе үнэгүй» тасалбар аваарай");
+
+        c.setRewardKind(RewardKind.VOUCHER);
+        assertThat(factory.campaignLive(c, "Кофе").body())
+                .isEqualTo("Кофе · Үзээд «1 кофе үнэгүй» тасалбар аваарай");
     }
 }

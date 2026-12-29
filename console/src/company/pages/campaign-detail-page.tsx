@@ -3,7 +3,7 @@ import { useParams, useRouter } from "@shared/navigation";
 import { useEffect, useState } from "react";
 import { ArrowLeft, CircleCheck, Hourglass, Pause, Play } from "lucide-react";
 import { CampaignCoverCard } from "@company/components/campaign-cover-card";
-import { CampaignPaymentCard } from "@company/components/campaign-payment-card";
+import { CampaignVoucherCard } from "@company/components/campaign-voucher-card";
 import { CampaignStatusBadge } from "@company/components/campaign-status-badge";
 import {
   RESULTS_WHOLE_LIFE,
@@ -16,11 +16,13 @@ import { ApiError, auth, companyApi, type Campaign } from "@company/lib/api";
 import { campaignInvoice } from "@company/lib/billing";
 import {
   COMPLETE_CONFIRM,
+  WAITING_FOR_APPROVAL,
   companyStatusTransitions,
   type CompanySettableStatus,
 } from "@company/lib/campaign-status";
 import { useCampaignResults } from "@company/lib/use-campaign-results";
-import { formatDate, formatNumber, formatTugrik } from "@company/lib/utils";
+import { formatNumber, formatTugrik } from "@company/lib/utils";
+import { campaignFunds, paysMoney, rewardLabel } from "@shared/reward";
 
 export default function CampaignDetailPage() {
   const router = useRouter();
@@ -31,9 +33,6 @@ export default function CampaignDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
-  // Keeps the payment card (in its success state) on screen after paying,
-  // even though the campaign itself has moved on to PENDING.
-  const [justPaid, setJustPaid] = useState(false);
   const [confirmingComplete, setConfirmingComplete] = useState(false);
   const results = useCampaignResults(campaign ? campaign.id : null);
 
@@ -106,10 +105,9 @@ export default function CampaignDetailPage() {
     );
   }
 
-  const spent = campaign.totalBudget - campaign.remainingBudget;
+  const funds = campaignFunds(campaign);
   const invoice = campaignInvoice(campaign);
   const transitions = companyStatusTransitions(campaign.status);
-  const showPayment = campaign.status === "AWAITING_PAYMENT" || justPaid;
 
   return (
     <>
@@ -172,25 +170,13 @@ export default function CampaignDetailPage() {
         </div>
       )}
 
-      {showPayment && (
-        <div className="mb-8 max-w-xl">
-          <CampaignPaymentCard
-            campaign={campaign}
-            onPaid={({ campaign: updated }) => {
-              setJustPaid(true);
-              setCampaign(updated);
-            }}
-          />
-        </div>
-      )}
-
-      {campaign.status === "PENDING" && !justPaid && (
+      {campaign.status === "PENDING" && (
         <div className="mb-6 flex items-center gap-2 rounded-xl border border-[color-mix(in_oklab,var(--color-accent)_35%,transparent)] bg-[color-mix(in_oklab,var(--color-accent)_10%,transparent)] px-4 py-3 text-xs text-[var(--color-text-primary)]">
           <Hourglass
             size={14}
             className="shrink-0 text-[var(--color-accent)]"
           />
-          Төлбөр төлөгдсөн. Админ шалгаж баталгаажуулсны дараа судалгаа идэвхжинэ.
+          {WAITING_FOR_APPROVAL}
         </div>
       )}
 
@@ -214,12 +200,12 @@ export default function CampaignDetailPage() {
       <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
         <StatCard
           label="Зарцуулсан"
-          value={formatTugrik(spent)}
-          hint={`/ ${formatTugrik(campaign.totalBudget)}`}
+          value={funds.spent}
+          hint={`/ ${funds.total}`}
         />
         <StatCard
           label="Үлдэгдэл"
-          value={formatTugrik(campaign.remainingBudget)}
+          value={funds.left}
         />
         <StatCard
           label="Хүрэх үзэгч"
@@ -227,7 +213,7 @@ export default function CampaignDetailPage() {
         />
         <StatCard
           label="Урамшуулал / үзэгч"
-          value={formatTugrik(campaign.rewardPerUser)}
+          value={rewardLabel(campaign)}
         />
       </div>
 
@@ -274,23 +260,17 @@ export default function CampaignDetailPage() {
             </CardBody>
           </Card>
 
-          <Card>
-            <CardHeader title="Төлбөр" />
-            <CardBody className="space-y-3 text-sm">
-              <KV k="Нийт төсөв" v={formatTugrik(invoice.payable)} />
-              <KV k="Үзэгчдэд олгох" v={formatTugrik(invoice.rewardsTotal)} />
-              <KV
-                k="Төлсөн огноо"
-                v={
-                  campaign.paidAt
-                    ? formatDate(campaign.paidAt)
-                    : campaign.status === "AWAITING_PAYMENT"
-                      ? "Төлөгдөөгүй"
-                      : "—"
-                }
-              />
-            </CardBody>
-          </Card>
+          {campaign.voucher && <CampaignVoucherCard campaignId={campaign.id} voucher={campaign.voucher} />}
+
+          {paysMoney(campaign.rewardKind) && (
+            <Card>
+              <CardHeader title="Төсөв" />
+              <CardBody className="space-y-3 text-sm">
+                <KV k="Нийт төсөв" v={formatTugrik(invoice.payable)} />
+                <KV k="Үзэгчдэд олгох" v={formatTugrik(invoice.rewardsTotal)} />
+              </CardBody>
+            </Card>
+          )}
         </div>
       </div>
     </>

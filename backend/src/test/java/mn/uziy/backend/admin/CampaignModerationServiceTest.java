@@ -14,6 +14,7 @@ import static org.mockito.Mockito.when;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -28,6 +29,7 @@ import mn.uziy.backend.domain.CampaignRepository;
 import mn.uziy.backend.domain.CampaignStatus;
 import mn.uziy.backend.domain.PlatformSettingsEntity;
 import mn.uziy.backend.domain.PlatformSettingsRepository;
+import mn.uziy.backend.domain.RewardKind;
 import mn.uziy.backend.domain.UserRepository;
 import mn.uziy.backend.domain.ViewHistoryRepository;
 import org.junit.jupiter.api.Test;
@@ -194,15 +196,6 @@ class CampaignModerationServiceTest {
     }
 
     @Test
-    void moderate409sForAnUnpaidAwaitingPaymentCampaign() {
-        when(campaigns.findById(1L)).thenReturn(Optional.of(campaign(1, CampaignStatus.AWAITING_PAYMENT)));
-        var ex = assertFailsWithHttp(() -> moderation.moderate(1L, CampaignStatus.ACTIVE));
-        assertThat(ex.statusCode()).isEqualTo(HttpStatus.CONFLICT);
-        assertThat(ex.reason()).isEqualTo(CampaignModerationServiceImpl.UNPAID_MESSAGE);
-        verify(campaigns, never()).save(any());
-    }
-
-    @Test
     void moderate404sWhenTheCampaignDoesNotExist() {
         when(campaigns.findById(anyLong())).thenReturn(Optional.empty());
         var ex = assertFailsWithHttp(() -> moderation.moderate(1L, CampaignStatus.ACTIVE));
@@ -210,19 +203,16 @@ class CampaignModerationServiceTest {
     }
 
     @Test
-    void campaignDtosExposeCommissionSnapshotAndPaidAt() {
-        OffsetDateTime paidAt = OffsetDateTime.now();
+    void campaignDtosExposeTheCommissionSnapshot() {
         CampaignEntity c = campaign(9, CampaignStatus.PENDING);
         c.setCommissionPercent(30);
         c.setTargetViewers(1000);
-        c.setPaidAt(paidAt);
         when(campaigns.findAllByStatusOrderByCreatedAtDesc(CampaignStatus.PENDING)).thenReturn(List.of(c));
 
         CampaignDto dto = moderation.list(CampaignStatus.PENDING, null).get(0);
 
         assertThat(dto.commissionPercent()).isEqualTo(30);
         assertThat(dto.targetViewers()).isEqualTo(1000);
-        assertThat(dto.paidAt()).isEqualTo(paidAt);
     }
 
     @Test
@@ -230,5 +220,54 @@ class CampaignModerationServiceTest {
         when(campaigns.findById(1L)).thenReturn(Optional.of(campaign(1, CampaignStatus.ACTIVE)));
         var ex = assertFailsWithHttp(() -> moderation.moderate(1L, CampaignStatus.ACTIVE));
         assertThat(ex.statusCode()).isEqualTo(HttpStatus.CONFLICT);
+    }
+
+    // ------- vouchers -------------------------------------------------------
+
+    private CampaignEntity pendingVoucherCampaign(LocalDate validUntil) {
+        CampaignEntity c = campaign(9, CampaignStatus.PENDING);
+        c.setRewardKind(RewardKind.VOUCHER);
+        c.setVoucherTitle("1 кофе үнэгүй");
+        c.setVoucherValidUntil(validUntil);
+        c.setVouchersLeft(100);
+        c.setCommissionPercent(null);
+        when(campaigns.findById(9L)).thenReturn(Optional.of(c));
+        when(campaigns.save(any(CampaignEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+        return c;
+    }
+
+    @Test
+    void aVoucherOnlyCampaignIsApprovedWithoutACommission() {
+        pendingVoucherCampaign(LocalDate.of(2026, 10, 6));
+
+        CampaignDto dto = moderation.moderate(9L, CampaignStatus.ACTIVE, null);
+
+        assertThat(dto.status()).isEqualTo(CampaignStatus.ACTIVE);
+        assertThat(dto.voucher().title()).isEqualTo("1 кофе үнэгүй");
+    }
+
+    @Test
+    void aCommissionOnAVoucherOnlyCampaignIsRefused() {
+        pendingVoucherCampaign(LocalDate.of(2026, 12, 31));
+        PlatformSettingsEntity row = new PlatformSettingsEntity();
+        row.setMinRewardPerViewer(100);
+        when(settings.findById(1)).thenReturn(Optional.of(row));
+
+        var ex = assertFailsWithHttp(() -> moderation.moderate(9L, CampaignStatus.ACTIVE, 30));
+
+        assertThat(ex.statusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(ex.reason()).isEqualTo(CampaignCommission.NO_MONEY_MESSAGE);
+        verify(campaigns, never()).save(any());
+    }
+
+    @Test
+    void aCampaignWhoseVoucherAlreadyExpiredCanBeRejectedButNotApproved() {
+        pendingVoucherCampaign(LocalDate.of(2026, 10, 5));
+
+        var ex = assertFailsWithHttp(() -> moderation.moderate(9L, CampaignStatus.ACTIVE, null));
+
+        assertThat(ex.statusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(ex.reason()).isEqualTo(CampaignModerationServiceImpl.VOUCHER_EXPIRED_MESSAGE);
+        assertThat(moderation.moderate(9L, CampaignStatus.REJECTED, null).status()).isEqualTo(CampaignStatus.REJECTED);
     }
 }

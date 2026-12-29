@@ -6,7 +6,8 @@ import { ApproveCampaignDialog } from "@admin/components/approve-campaign-dialog
 import { CampaignStatusBadge } from "@admin/components/campaign-status-badge";
 import { Button, Card, CardBody, CardHeader, PageHeader, TableScroll } from "@uziy/ui";
 import { adminApi, ApiError, auth, type Campaign } from "@admin/lib/api";
-import { formatTugrik, relativeTime } from "@admin/lib/utils";
+import { campaignFunds } from "@shared/reward";
+import { relativeTime } from "@admin/lib/utils";
 
 export default function AdminCampaignsPage() {
   const router = useRouter();
@@ -78,7 +79,7 @@ export default function AdminCampaignsPage() {
               ? "Ачаалж байна..."
               : `Хүлээгдэж буй (${pending.length})`
           }
-          description="Төлбөр нь төлөгдсөн судалгаанууд. Видеог бүтэн үзэж, зорилтот бодлогод нийцэж байгаа эсэхийг шалгана"
+          description="Компанийн төлбөр орсон эсэх, видео ба зорилтот бүлэг бодлогод нийцэж байгаа эсэхийг шалгана"
         />
         <CardBody className="p-0">
           {all === null ? (
@@ -150,15 +151,16 @@ export default function AdminCampaignsPage() {
                       </td>
                       <td className="px-5 py-4 text-right">
                         <div className="font-mono text-[var(--color-text-primary)]">
-                          {formatTugrik(c.totalBudget)}
+                          {campaignFunds(c).total}
                         </div>
-                        <div className="text-xs text-[var(--color-text-muted)]">
-                          {c.commissionPercent !== null &&
-                            `${c.commissionPercent}% шимтгэл · `}
-                          {c.paidAt
-                            ? `Төлсөн ${relativeTime(c.paidAt)}`
-                            : "Төлбөрийн огноогүй"}
-                        </div>
+                        {c.voucher && (
+                          <div className="text-xs text-[var(--color-text-muted)]">Тасалбар: {c.voucher.title}</div>
+                        )}
+                        {c.commissionPercent !== null && (
+                          <div className="text-xs text-[var(--color-text-muted)]">
+                            {c.commissionPercent}% шимтгэл
+                          </div>
+                        )}
                       </td>
                       <td className="px-5 py-4">
                         <div className="flex justify-end gap-2">
@@ -236,10 +238,10 @@ export default function AdminCampaignsPage() {
                         <CampaignStatusBadge status={c.status} />
                       </td>
                       <td className="px-5 py-3 text-right font-mono">
-                        {formatTugrik(c.totalBudget)}
+                        {campaignFunds(c).total}
                       </td>
                       <td className="px-5 py-3 text-right font-mono">
-                        {formatTugrik(c.remainingBudget)}
+                        {campaignFunds(c).left}
                       </td>
                     </tr>
                   ))}

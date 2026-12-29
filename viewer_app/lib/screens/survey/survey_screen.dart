@@ -181,7 +181,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
       );
       if (!mounted) return;
       setState(() => _submitting = false);
-      _showRewardSheet(res.rewardPaid);
+      _showRewardSheet(res);
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -197,7 +197,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
     }
   }
 
-  void _showRewardSheet(double reward) {
+  void _showRewardSheet(RewardResult result) {
     FocusScope.of(context).unfocus();
     HapticFeedback.mediumImpact();
     showModalBottomSheet<void>(
@@ -212,7 +212,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
       shape: const RoundedRectangleBorder(borderRadius: AppRadii.sheetTop),
       // Let the confetti burst fly out over the scrim.
       clipBehavior: Clip.none,
-      builder: (_) => _RewardSheet(reward: reward),
+      builder: (_) => _RewardSheet(result: result),
     ).then((_) {
       if (mounted) context.go(Routes.home);
     });
@@ -245,7 +245,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
   }
 
   Widget _buildHeader({String? label}) {
-    final reward = widget.campaign?.rewardPerUser;
+    final reward = widget.campaign?.reward;
     final company = widget.campaign?.companyName.trim() ?? '';
 
     return SizedBox(
@@ -288,7 +288,7 @@ class _SurveyScreenState extends State<SurveyScreen> {
               : Padding(
                   padding: const EdgeInsets.only(right: AppSpacing.xs),
                   child: RewardChip(
-                    amount: reward,
+                    reward: reward,
                     size: RewardChipSize.small,
                   ),
                 ),
@@ -611,15 +611,16 @@ class _SurveyScreenState extends State<SurveyScreen> {
 }
 
 class _RewardSheet extends StatelessWidget {
-  const _RewardSheet({required this.reward});
-  final double reward;
+  const _RewardSheet({required this.result});
+  final RewardResult result;
 
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
       clipBehavior: Clip.none,
       child: RewardCelebration(
-        reward: reward,
+        reward: result.rewardPaid,
+        voucher: result.voucher,
         onContinue: () => Navigator.of(context).pop(),
       ),
     );

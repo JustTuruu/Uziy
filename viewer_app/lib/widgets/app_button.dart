@@ -10,7 +10,7 @@ enum AppButtonSize { normal, small }
 
 /// The app's CTA button.
 ///
-/// * primary — flat gold, near-black label (no gradient, no glow: the plain
+/// * primary — flat deep green, white label (no gradient, no glow: the plain
 ///   fill reads cleaner and more hand-made).
 /// * tonal — the action colour as a soft wash with its own ink and a hairline:
 ///   still the screen's action, but quiet next to a big action-coloured
@@ -91,8 +91,8 @@ class AppButton extends StatelessWidget {
     } else {
       switch (variant) {
         case AppButtonVariant.primary:
-          fill = context.colors.primary;
-          fg = context.colors.onPrimary;
+          fill = context.colors.actionFill;
+          fg = context.colors.onActionFill;
         case AppButtonVariant.tonal:
           fill = context.colors.actionWash;
           fg = context.colors.primary;

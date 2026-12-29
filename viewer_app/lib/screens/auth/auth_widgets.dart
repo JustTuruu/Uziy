@@ -1045,7 +1045,7 @@ class _TermsAgreementTileState extends State<TermsAgreementTile> {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(7),
                   // Flat brand fill, like the rest of the form (no gradient).
-                  color: checked ? context.colors.primary : null,
+                  color: checked ? context.colors.actionFill : null,
                   border: checked
                       ? null
                       : Border.all(
@@ -1063,7 +1063,7 @@ class _TermsAgreementTileState extends State<TermsAgreementTile> {
                   child: Icon(
                     Icons.check_rounded,
                     size: 17,
-                    color: context.colors.onPrimary,
+                    color: context.colors.onActionFill,
                   ),
                 ),
               ),

@@ -42,8 +42,11 @@ double _chroma(Color c) {
 
 double _greenLead(Color c) => c.g - (c.r > c.b ? c.r : c.b);
 
-/// The old mint (#9ADBB5) was 0.47 — loud on a big fill at night.
-const double _maxAccentSaturation = 0.36;
+/// Ink only (owner, 2026-12-26): the washed-out sage was 0.32.
+const double _maxAccentSaturation = 0.6;
+
+/// Big fills stay dark: the old sage button was 0.49.
+const double _maxFillLuminance = 0.18;
 
 void main() {
   const dark = AppPalette(true);
@@ -106,7 +109,7 @@ void main() {
   });
 
   // Owner, 2026-10-21: the green-tinted dark mode was tiring to look at.
-  group('dark palette: neutral, with green only as a quiet accent', () {
+  group('dark palette: neutral, with green only as an accent', () {
     double saturation(Color c) => HSLColor.fromColor(c).saturation;
 
     test('backgrounds, surfaces, greys and lines carry no colour tint', () {
@@ -132,11 +135,41 @@ void main() {
       }
     });
 
-    test('the action colour is a soft sage, not a bright mint', () {
+    test('green text and icons are clear but not neon', () {
       for (final c in [dark.primaryLight, dark.primary, dark.primaryDeep]) {
         expect(saturation(c), lessThanOrEqualTo(_maxAccentSaturation),
-            reason: '$c is too saturated for large dark-mode fills');
+            reason: '$c glares on a near-black page');
       }
+    });
+
+    test('filled shapes are deep forest with readable white ink', () {
+      const context = AppGradientPalette(dark);
+      for (final fill in [
+        dark.actionFill,
+        dark.brandSheet,
+        ...context.action.colors,
+      ]) {
+        expect(fill.computeLuminance(), lessThan(_maxFillLuminance),
+            reason: '$fill is a bright block at night');
+        expect(_contrast(dark.onActionFill, fill), greaterThanOrEqualTo(4.5));
+      }
+    });
+
+    test('a filled control stands out from the page and the cards (3:1)', () {
+      for (final under in [dark.background, dark.surface]) {
+        expect(_contrast(dark.actionFill, under), greaterThanOrEqualTo(3));
+      }
+    });
+
+    test('light keeps one green for ink and fill', () {
+      expect(light.actionFill, light.primary);
+      expect(light.onActionFill, light.onPrimary);
+      const gradients = AppGradientPalette(light);
+      expect(gradients.action.colors, gradients.gold.colors);
+    });
+
+    test('the page is near-black', () {
+      expect(dark.background.computeLuminance(), lessThan(0.005));
     });
 
     test('the ink on the action colour is AA on every action shade', () {

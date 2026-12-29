@@ -2,9 +2,7 @@ package mn.uziy.backend.domain;
 
 import static mn.uziy.backend.domain.CampaignActor.ADMIN;
 import static mn.uziy.backend.domain.CampaignActor.COMPANY;
-import static mn.uziy.backend.domain.CampaignActor.SYSTEM;
 import static mn.uziy.backend.domain.CampaignStatus.ACTIVE;
-import static mn.uziy.backend.domain.CampaignStatus.AWAITING_PAYMENT;
 import static mn.uziy.backend.domain.CampaignStatus.COMPLETED;
 import static mn.uziy.backend.domain.CampaignStatus.PAUSED;
 import static mn.uziy.backend.domain.CampaignStatus.PENDING;
@@ -20,7 +18,6 @@ class CampaignStatusTest {
     }
 
     private static final List<Edge> LEGAL = List.of(
-            new Edge(SYSTEM, AWAITING_PAYMENT, PENDING),
             new Edge(ADMIN, PENDING, ACTIVE),
             new Edge(ADMIN, PENDING, REJECTED),
             new Edge(COMPANY, ACTIVE, PAUSED),
@@ -42,7 +39,7 @@ class CampaignStatusTest {
                 }
             }
         }
-        assertThat(checked).isEqualTo(3 * 6 * 6);
+        assertThat(checked).isEqualTo(2 * 5 * 5);
     }
 
     @Test

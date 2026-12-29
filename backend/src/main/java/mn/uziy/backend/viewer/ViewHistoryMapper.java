@@ -14,6 +14,7 @@ public class ViewHistoryMapper {
                 campaign.getTitle(),
                 companyName,
                 view.getRewardPaid(),
-                view.getWatchedAt());
+                view.getWatchedAt(),
+                campaign.getVoucherTitle());
     }
 }

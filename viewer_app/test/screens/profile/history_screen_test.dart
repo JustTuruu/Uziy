@@ -102,4 +102,26 @@ void main() {
       expect(find.text('$kToday · 09:05'), findsOneWidget);
     });
   });
+
+  testWidgets('a voucher-only survey shows the voucher, not 0 ₮',
+      (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.light(),
+      home: Scaffold(
+        body: HistoryRow(
+          now: _now,
+          item: ViewHistoryItem(
+            campaignId: 1,
+            title: 'Кофены судалгаа',
+            companyName: 'Шинэ Кофе',
+            rewardPaid: 0,
+            watchedAt: _now,
+            voucherTitle: '1 кофе үнэгүй',
+          ),
+        ),
+      ),
+    ));
+    expect(find.text(RewardChip.voucherOnlyLabel), findsOneWidget);
+    expect(find.textContaining('₮'), findsNothing);
+  });
 }

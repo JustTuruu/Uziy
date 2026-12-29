@@ -11,16 +11,16 @@ public interface CampaignService {
     CampaignDto get(long companyId, long campaignId);
 
     /**
-     * Creates the campaign in AWAITING_PAYMENT. Pricing is recomputed here
+     * Creates the campaign in PENDING (the admin moderates it). Pricing is recomputed here
      * from the CURRENT platform settings — the wizard's preview is advisory,
-     * the numbers saved (and later charged) are the server's.
+     * the numbers saved are the server's. The company settles with Uziy outside the app.
      */
     CampaignDto create(long companyId, CreateCampaignReq req);
 
     /**
      * Company-driven lifecycle: ACTIVE ⇄ PAUSED, ACTIVE|PAUSED → COMPLETED.
-     * Everything else (notably PENDING → ACTIVE, which would skip moderation,
-     * and anything out of AWAITING_PAYMENT, which would skip payment) is a conflict.
+     * Everything else (notably PENDING → ACTIVE, which would skip moderation)
+     * is a conflict.
      */
     CampaignDto setStatus(long companyId, long campaignId, CampaignStatus status);
 }

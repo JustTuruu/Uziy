@@ -18,7 +18,7 @@ import org.springframework.web.multipart.MultipartFile;
 @Service
 public class CompanyCampaignImageServiceImpl implements CompanyCampaignImageService {
 
-    static final Set<CampaignStatus> EDITABLE = Set.of(CampaignStatus.AWAITING_PAYMENT, CampaignStatus.PENDING);
+    static final Set<CampaignStatus> EDITABLE = Set.of(CampaignStatus.PENDING);
     static final String LOCKED = "Батлагдсан судалгааны зургийг өөрчлөх боломжгүй";
 
     private final CampaignRepository campaigns;

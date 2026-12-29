@@ -1,5 +1,5 @@
 import type { Campaign } from "./api";
-import { isCampaignPaid } from "./campaign-status";
+import { isCampaignApproved } from "./campaign-status";
 
 export interface CampaignInvoice {
   payable: number;
@@ -28,8 +28,6 @@ export function campaignInvoice(c: Campaign): CampaignInvoice {
 
 export interface CampaignBudgetSummary {
   activeCount: number;
-  awaitingPayment: Campaign[];
-  awaitingPaymentTotal: number;
   totalSpent: number;
   totalRemaining: number;
 }
@@ -39,18 +37,12 @@ export function summarizeCampaignBudgets(
 ): CampaignBudgetSummary {
   const summary: CampaignBudgetSummary = {
     activeCount: 0,
-    awaitingPayment: [],
-    awaitingPaymentTotal: 0,
     totalSpent: 0,
     totalRemaining: 0,
   };
   for (const c of campaigns) {
     if (c.status === "ACTIVE") summary.activeCount += 1;
-    if (!isCampaignPaid(c.status)) {
-      summary.awaitingPayment.push(c);
-      summary.awaitingPaymentTotal += c.totalBudget;
-      continue;
-    }
+    if (!isCampaignApproved(c.status)) continue;
     summary.totalSpent += c.totalBudget - c.remainingBudget;
     summary.totalRemaining += c.remainingBudget;
   }

@@ -32,7 +32,6 @@ The API listens on http://localhost:8080.
 | `PHONE_VERIFICATION_PROVIDER` | `simulated` — nothing is texted; a check is verified only after `POST /auth/phone-verifications/simulated-sms/{sessionId}` (the log prints the curl). `verifymn` in prod (refuses `simulated` there). |
 | `VERIFY_MN_API_KEY` | empty; **required** when the provider is `verifymn` (startup fails without it). Never logged. |
 | `VERIFY_MN_BASE_URL` | `https://api.verify.mn` |
-| `PAYMENTS_SIMULATED` | `true` — the company's "Төлөх" button marks a campaign paid instantly (no money moves). Set `false` in prod until QPay is wired; `POST /company/campaigns/{id}/pay` then answers 503. |
 
 ## Endpoints
 
@@ -53,17 +52,19 @@ The API listens on http://localhost:8080.
 | `GET  /viewer/payouts`                  | VIEWER  | Own cash-out history                                                                                                                               |
 | `GET  /platform-settings`               | anon    | `{commissionPercent, minRewardPerViewer, updatedAt}`                                                                                               |
 | `GET  /company/campaigns`               | COMPANY | List own campaigns                                                                                                                                 |
-| `POST /company/campaigns`               | COMPANY | Create campaign + survey questions → `AWAITING_PAYMENT` (body: `totalBudget` + exactly one of `targetViewers` / `rewardPerUser`; server prices it) |
+| `POST /company/campaigns`               | COMPANY | Create campaign + survey questions → `PENDING` (body: `totalBudget` + exactly one of `targetViewers` / `rewardPerUser`; server prices it; `rewardKind` + `voucher` for a voucher) |
 | `GET  /company/campaigns/{id}`          | COMPANY | Own-campaign detail                                                                                                                                |
-| `POST /company/campaigns/{id}/pay`      | COMPANY | Pay one campaign → `PENDING` (moderation); returns `{campaign, payment}`                                                                           |
-| `GET  /company/payments`                | COMPANY | Own campaign payments, newest first                                                                                                                |
 | `PATCH /company/campaigns/{id}/status`  | COMPANY | ACTIVE⇄PAUSED, ACTIVE/PAUSED→COMPLETED only (else 409)                                                                                             |
+| `GET  /company/campaigns/{id}/voucher-stats` | COMPANY | Vouchers of an own campaign: issued, used |
+| `GET  /company/vouchers/{code}` | COMPANY | Check a voucher number of an own campaign (nothing about its holder) |
+| `POST /company/vouchers/{code}/use` | COMPANY | Use it up, once (409 when already used or expired) |
+| `GET  /viewer/vouchers` | VIEWER | The viewer's own vouchers |
 | `GET  /admin/stats`                     | ADMIN   | Platform counters                                                                                                                                  |
 | `PATCH /admin/platform-settings`        | ADMIN   | Set commission % (1–90) + minimum reward per viewer                                                                                                |
 | `GET  /admin/users`                     | ADMIN   | All users                                                                                                                                          |
 | `PATCH /admin/users/{id}/verify`        | ADMIN   | Set `is_verified = TRUE` (spec §4A)                                                                                                                |
 | `GET  /admin/campaigns?status=PENDING`  | ADMIN   | Moderation queue                                                                                                                                   |
-| `PATCH /admin/campaigns/{id}/moderate`  | ADMIN   | Approve/reject a paid (`PENDING`) campaign                                                                                                         |
+| `PATCH /admin/campaigns/{id}/moderate`  | ADMIN   | Approve/reject a `PENDING` campaign                                                                                                              |
 | `GET  /admin/payouts`                   | ADMIN   | Pending cash-out requests                                                                                                                          |
 | `PATCH /admin/payouts/{id}/decision`    | ADMIN   | Approve/reject; approving 1st payout ⇒ verified                                                                                                    |
 
@@ -80,13 +81,13 @@ The API listens on http://localhost:8080.
 - **Pricing** lives in `pricing/CampaignPricing.kt` (integer ₮ math, mirrored
   by `admin_panel/lib/pricing.ts` — keep the two and their test vectors in
   sync). Budget B and either viewers N (C = ⌊B/N⌋, R = ⌊C·(100−c)/100⌋) or
-  reward R (C = ⌈R·100/(100−c)⌉, N = ⌊B/C⌋); the company is charged
+  reward R (C = ⌈R·100/(100−c)⌉, N = ⌊B/C⌋); the company owes
   P = C·N ≤ B. The commission c and the minimum reward come from
   `platform_settings` (Super Admin); targeting does not affect price.
-- **Campaign lifecycle**: `AWAITING_PAYMENT` → pay → `PENDING` → admin
-  moderates → `ACTIVE`/`REJECTED`; the company can then pause/resume/complete.
-  The pay step is a conditional UPDATE plus the partial unique index
-  `ux_campaign_payments_one_paid`, so a campaign is paid at most once.
+- **Campaign lifecycle**: created as `PENDING` → admin moderates →
+  `ACTIVE`/`REJECTED`; the company can then pause/resume/complete. Nothing is
+  paid in the app (owner, 2026-12-26): the admin approves once the company's
+  transfer has arrived.
 - **Never edit an applied migration** (Flyway validates checksums on boot).
   V5 is already applied on the local dev DB.
 - No video upload / R2 integration yet. `POST /company/campaigns` accepts a

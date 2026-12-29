@@ -264,11 +264,11 @@ class _MainShell extends StatelessWidget {
 
   static const _tabs = [
     AppNavItem(
-      glyphBuilder: NavGlyph.home,
+      glyph: NavGlyphKind.home,
       label: 'Нүүр',
     ),
     AppNavItem(
-      glyphBuilder: NavGlyph.wallet,
+      glyph: NavGlyphKind.wallet,
       label: 'Хэтэвч',
     ),
     AppNavItem(

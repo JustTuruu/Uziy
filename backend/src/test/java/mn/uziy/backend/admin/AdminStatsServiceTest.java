@@ -42,7 +42,6 @@ class AdminStatsServiceTest {
         when(campaigns.count()).thenReturn(147L);
         stubCampaigns(CampaignStatus.ACTIVE, 38);
         stubCampaigns(CampaignStatus.PENDING, 5);
-        stubCampaigns(CampaignStatus.AWAITING_PAYMENT, 2);
         when(payouts.findAllByStatusOrderByRequestedAtAsc(PayoutStatus.PENDING)).thenReturn(
                 LongStream.rangeClosed(1, 3).mapToObj(AdminTestData::payout).toList());
 
@@ -52,7 +51,6 @@ class AdminStatsServiceTest {
         assertThat(s.totalCampaigns()).isEqualTo(147);
         assertThat(s.activeCampaigns()).isEqualTo(38);
         assertThat(s.pendingCampaigns()).isEqualTo(5);
-        assertThat(s.awaitingPaymentCampaigns()).isEqualTo(2);
         assertThat(s.pendingPayouts()).isEqualTo(3);
         assertThat(s.commissionRate()).isEqualTo(0.35);
         assertThat(s.commissionPercent()).isEqualTo(35);

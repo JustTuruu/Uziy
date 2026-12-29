@@ -12,7 +12,6 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 public record AppProperties(
         @DefaultValue Jwt jwt,
         @DefaultValue Cors cors,
-        @DefaultValue Payments payments,
         @DefaultValue Push push,
         @DefaultValue ConsoleLogin consoleLogin) {
 
@@ -30,16 +29,6 @@ public record AppProperties(
         public Cors {
             allowedOrigins = allowedOrigins == null ? List.of() : List.copyOf(allowedOrigins);
         }
-    }
-
-    /**
-     * {@code simulated = true} → POST /company/campaigns/{id}/pay marks the
-     * campaign paid instantly (test "Төлөх" button). {@code false} → the endpoint
-     * answers 503 until a real gateway (QPay) is wired. Defaults to false in
-     * code so a missing property can never hand out free campaigns;
-     * application.yml turns it on for dev via PAYMENTS_SIMULATED.
-     */
-    public record Payments(@DefaultValue("false") boolean simulated) {
     }
 
     /**

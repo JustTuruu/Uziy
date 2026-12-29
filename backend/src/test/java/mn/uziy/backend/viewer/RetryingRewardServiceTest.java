@@ -20,7 +20,7 @@ class RetryingRewardServiceTest {
     private final RewardService delegate = mock(RewardService.class);
     private final RetryingRewardService service = new RetryingRewardService(delegate);
     private final List<SubmitSurveyReq.Answer> answers = List.of(new SubmitSurveyReq.Answer(1L, "\"x\""));
-    private final RewardResult paid = new RewardResult(700, 700);
+    private final RewardResult paid = new RewardResult(700, 700, null);
 
     @Test
     void aCleanRunIsReturnedAsIs() {

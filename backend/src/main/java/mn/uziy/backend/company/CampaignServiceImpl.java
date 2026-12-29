@@ -13,6 +13,7 @@ import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import mn.uziy.backend.common.BadRequestException;
+import mn.uziy.backend.common.MarketCalendar;
 import mn.uziy.backend.common.MongolianRegions;
 import mn.uziy.backend.common.ConflictException;
 import mn.uziy.backend.common.event.DomainEventPublisher;
@@ -85,9 +86,11 @@ public class CampaignServiceImpl implements CampaignService {
     @Override
     @Transactional
     public CampaignDto create(long companyId, CreateCampaignReq req) {
-        PricingMode mode = pricingMode(req);
         validateShape(req);
-        PricingResult pricing = price(req, mode);
+        VoucherOfferRule.check(req, MarketCalendar.today(clock));
+        PricingResult pricing = req.rewardKind().paysMoney()
+                ? moneyPricing(req)
+                : PricingResult.withoutMoney(req.targetViewers());
 
         CampaignEntity c = campaigns.save(factory.newCampaign(companyId, req, pricing));
         saveQuestions(c.getId(), req.questions());
@@ -117,6 +120,10 @@ public class CampaignServiceImpl implements CampaignService {
     }
 
     // --- create() steps ------------------------------------------------------
+
+    private PricingResult moneyPricing(CreateCampaignReq req) {
+        return price(req, pricingMode(req));
+    }
 
     /** Exactly one of targetViewers / rewardPerUser drives the pricing. */
     private static PricingMode pricingMode(CreateCampaignReq req) {

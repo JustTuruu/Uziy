@@ -12,6 +12,7 @@ import 'package:viewer_app/services/api_service.dart';
 import 'package:viewer_app/widgets/ui.dart';
 
 import '../../support/fake_api.dart';
+import '../../support/voucher_fixtures.dart';
 
 // The survey screen end to end over a fake backend: the money step of the
 // app (spec §4C), so it is checked on the smallest phone with large text too.
@@ -328,8 +329,8 @@ void main() {
       expect(api.callsTo(checkPath).map((c) => (c.body as Map)['answer']),
           ['Улаан', 'Цэнхэр']);
       final body = api.callsTo(_submitPath).single.body as Map;
-      expect(jsonDecode((body['answers'] as List).single['answerJson']),
-          'Цэнхэр');
+      expect(
+          jsonDecode((body['answers'] as List).single['answerJson']), 'Цэнхэр');
       expect(find.text('Дууссан'), findsOneWidget);
     });
 
@@ -343,7 +344,25 @@ void main() {
       await _tapCta(tester);
 
       expect(find.text('Сервер завгүй байна'), findsOneWidget);
-      expect(_ctaEnabled(tester), isTrue, reason: 'the pick may be tried again');
+      expect(_ctaEnabled(tester), isTrue,
+          reason: 'the pick may be tried again');
     });
+  });
+
+  testWidgets('a voucher-only survey ends with the voucher it gave',
+      (tester) async {
+    FakeApi.install((c) => c.path == _questionsPath
+        ? _questions
+        : FakeReply(200,
+            {'rewardPaid': 0, 'newBalance': 5000, 'voucher': voucherJson()}));
+    await _pump(tester);
+    await _answerAll(tester, text: 'Сайн');
+    await _tapCta(tester);
+    expect(find.text('1 кофе үнэгүй'), findsOneWidget);
+    expect(find.text('0 ₮'), findsNothing);
+    await tester.ensureVisible(find.text('Дууссан'));
+    await tester.tap(find.text('Дууссан'));
+    await _settle(tester);
+    expect(find.text('home-page'), findsOneWidget);
   });
 }

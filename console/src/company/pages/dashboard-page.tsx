@@ -1,9 +1,9 @@
+import { campaignFunds, rewardLabel } from "@shared/reward";
 import { Link } from "@shared/navigation";
 import { useRouter } from "@shared/navigation";
 import { useEffect, useState } from "react";
 import {
   ClipboardList,
-  CreditCard,
   Eye,
   Play,
   Plus,
@@ -53,12 +53,9 @@ export default function CompanyDashboard() {
       });
   }, [router]);
 
-  // Unpaid (AWAITING_PAYMENT) campaigns are kept out of spent/remaining —
-  // that money hasn't been paid yet.
+  // Campaigns still waiting for approval are kept out of spent/remaining — that budget isn't in play yet.
   const {
     activeCount,
-    awaitingPayment,
-    awaitingPaymentTotal,
     totalSpent,
     totalRemaining,
   } = summarizeCampaignBudgets(campaigns ?? []);
@@ -81,30 +78,6 @@ export default function CompanyDashboard() {
       {error && (
         <div className="mb-4 rounded-xl border border-[var(--color-danger)]/40 bg-[color-mix(in_oklab,var(--color-danger)_10%,transparent)] px-4 py-3 text-xs text-[var(--color-danger)]">
           {error}
-        </div>
-      )}
-
-      {awaitingPayment.length > 0 && (
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[color-mix(in_oklab,var(--color-warning)_35%,transparent)] bg-[color-mix(in_oklab,var(--color-warning)_10%,transparent)] px-4 py-3 text-sm">
-          <div className="flex items-center gap-2 text-[var(--color-text-primary)]">
-            <CreditCard
-              size={16}
-              className="shrink-0 text-[var(--color-warning)]"
-            />
-            Төлбөр хүлээгдэж буй {awaitingPayment.length} судалгаа байна ·{" "}
-            <span className="font-mono font-semibold">
-              {formatTugrik(awaitingPaymentTotal)}
-            </span>
-          </div>
-          <Link
-            href={
-              awaitingPayment.length === 1
-                ? `/campaigns/${awaitingPayment[0].id}`
-                : "/billing"
-            }
-          >
-            <Button size="sm">Төлөх</Button>
-          </Link>
         </div>
       )}
 
@@ -221,28 +194,18 @@ export default function CompanyDashboard() {
                           {c.hasVideo ? "Видеотой" : "Судалгаа зөвхөн"}
                         </td>
                         <td className="px-5 py-4">
-                          <div className="flex items-center gap-2">
-                            <CampaignStatusBadge status={c.status} />
-                            {c.status === "AWAITING_PAYMENT" && (
-                              <Link
-                                href={`/campaigns/${c.id}`}
-                                className="text-xs font-semibold text-[var(--color-primary)] hover:underline"
-                              >
-                                Төлөх
-                              </Link>
-                            )}
-                          </div>
+                          <CampaignStatusBadge status={c.status} />
                         </td>
                         <td className="px-5 py-4 text-right">
                           <div className="font-mono text-[var(--color-text-primary)]">
-                            {formatTugrik(c.remainingBudget)}
+                            {campaignFunds(c).left}
                           </div>
                           <div className="text-xs text-[var(--color-text-muted)]">
-                            / {formatTugrik(c.totalBudget)}
+                            / {campaignFunds(c).total}
                           </div>
                         </td>
                         <td className="px-5 py-4 text-right font-mono text-[var(--color-text-primary)]">
-                          {formatTugrik(c.rewardPerUser)}
+                          {rewardLabel(c)}
                         </td>
                       </tr>
                     ))}
