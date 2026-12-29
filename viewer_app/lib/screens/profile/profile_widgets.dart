@@ -83,14 +83,6 @@ class LogoutConfirmSheet extends StatelessWidget {
               style: context.textStyles.headline,
             ),
           ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            'Та дахин нэвтрэхдээ утасны дугаар, нууц үгээ оруулна.',
-            textAlign: TextAlign.center,
-            style: context.textStyles.body.copyWith(
-              color: context.colors.textSecondary,
-            ),
-          ),
           const SizedBox(height: AppSpacing.xxl),
           AppButton(
             label: 'Гарах',

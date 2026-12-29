@@ -330,8 +330,7 @@ class _HomeFeedScreenState extends State<HomeFeedScreen> {
                           child: EmptyState(
                             icon: Icons.video_library_outlined,
                             title: 'Одоогоор судалгаа алга байна',
-                            message: 'Дараа дахин шалгаарай. Шинэ видео, '
-                                'судалгаа нэмэгдэхэд энд харагдана.',
+                            message: 'Шинэ судалгаа энд нэмэгдэнэ.',
                             action: AppButton(
                               label: 'Шинэчлэх',
                               icon: Icons.refresh_rounded,

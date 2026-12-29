@@ -133,9 +133,6 @@ class _AppearanceSheetState extends State<AppearanceSheet> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text('Харагдах горим', style: context.textStyles.headline),
-              const SizedBox(height: 8),
-              Text('Өөрт тухтай өнгөний горимоо сонгоорой.',
-                  style: context.textStyles.bodySmall),
               const SizedBox(height: 16),
               ThemeModeChoices(
                 selected: controller.mode,
