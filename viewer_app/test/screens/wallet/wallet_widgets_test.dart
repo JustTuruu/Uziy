@@ -205,7 +205,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(PayoutProgressMeter), findsOneWidget);
-      expect(find.text('Мөнгө татахад 4,600 ₮ дутуу'), findsOneWidget);
+      expect(find.text('Мөнгө шилжүүлэхэд 4,600 ₮ дутуу'), findsOneWidget);
       expect(find.text('8%'), findsOneWidget);
     });
 
@@ -254,11 +254,11 @@ void main() {
     test('label copy', () {
       expect(
         PayoutProgressMeter.labelFor(payoutProgress(0)),
-        'Мөнгө татахад 5,000 ₮ дутуу',
+        'Мөнгө шилжүүлэхэд 5,000 ₮ дутуу',
       );
       expect(
         PayoutProgressMeter.labelFor(payoutProgress(4999)),
-        'Мөнгө татахад 1 ₮ дутуу',
+        'Мөнгө шилжүүлэхэд 1 ₮ дутуу',
       );
     });
 
@@ -728,7 +728,7 @@ void main() {
       );
       expect(find.byIcon(AppIcons.watched), findsNothing);
       expect(find.byIcon(AppIcons.payout), findsNothing);
-      expect(find.text('Мөнгө татсан · Khan Bank'), findsOneWidget);
+      expect(find.text('Мөнгө шилжүүлэх · Khan Bank'), findsOneWidget);
       expect(find.textContaining('Дансанд шилжүүлсэн · Өнөөдөр · 11:00'),
           findsOneWidget);
       // Newest first: the payout (10:00) above the reward (09:00).

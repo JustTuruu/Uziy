@@ -27,7 +27,7 @@ public final class FieldMessages {
     public static final String COMPANY_NAME_REQUIRED = "Компанийн нэрээ оруулна уу";
     public static final String COMPANY_NAME_TOO_LONG = "Компанийн нэр хэт урт байна";
 
-    public static final String PAYOUT_AMOUNT = "Татах дүнгээ оруулна уу";
+    public static final String PAYOUT_AMOUNT = "Шилжүүлэх дүнгээ оруулна уу";
     public static final String BANK_REQUIRED = "Банкаа сонгоно уу";
     public static final String ACCOUNT_NUMBER_REQUIRED = "Дансны дугаараа оруулна уу";
     public static final String ACCOUNT_NAME_REQUIRED = "Данс эзэмшигчийн нэрийг оруулна уу";

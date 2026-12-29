@@ -363,7 +363,7 @@ void main() {
     });
 
     test('a refusal comes back as the backend message', () async {
-      const pending = 'Таны мөнгө татах хүсэлт шалгагдаж байна. '
+      const pending = 'Таны мөнгө шилжүүлэх хүсэлт шалгагдаж байна. '
           'Хүсэлт шийдвэрлэгдсэний дараа бүртгэлээ устгана уу';
       FakeApi.install((_) => const FakeReply(409, {'message': pending}));
       final e = await _catch(() => svc.deleteAccount(password: 'secret12'));

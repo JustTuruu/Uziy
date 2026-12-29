@@ -119,14 +119,14 @@ export default function AdminDashboard() {
           label="Хүлээгдэж буй"
           value={formatNumber(stats.pendingCampaigns + stats.pendingPayouts)}
           icon={<UserPlus size={16} />}
-          hint={`${stats.pendingCampaigns} судалгаа · ${stats.pendingPayouts} татах`}
+          hint={`${stats.pendingCampaigns} судалгаа · ${stats.pendingPayouts} шилжүүлэг`}
         />
       </div>
 
       <div className="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader
-            title="Хүлээгдэж буй мөнгө татах хүсэлт"
+            title="Хүлээгдэж буй мөнгө шилжүүлэх хүсэлт"
             description="Дансны эзэмшигчийн нэрийг шалгаж батална"
             action={
               <Link

@@ -45,7 +45,7 @@ class PushMessageFactoryTest {
     void approvedPayoutSaysWhereTheMoneyGoes() {
         PushMessage m = factory.payoutDecided(NotificationTestData.payout(9L, PayoutStatus.APPROVED));
 
-        assertThat(m.title()).isEqualTo("Мөнгө татах хүсэлт батлагдлаа");
+        assertThat(m.title()).isEqualTo("Мөнгө шилжүүлэх хүсэлт батлагдлаа");
         assertThat(m.body()).isEqualTo("5,000 ₮ Khan Bank дансанд тань шилжинэ");
         assertThat(m.data()).isEqualTo(Map.of("type", "PAYOUT", "payoutId", "9", "status", "APPROVED"));
     }
@@ -57,7 +57,7 @@ class PushMessageFactoryTest {
 
         PushMessage m = factory.payoutDecided(p);
 
-        assertThat(m.title()).isEqualTo("Мөнгө татах хүсэлт татгалзагдлаа");
+        assertThat(m.title()).isEqualTo("Мөнгө шилжүүлэх хүсэлт татгалзагдлаа");
         assertThat(m.body()).isEqualTo("5,000 ₮ хэтэвчинд тань буцлаа. Шалтгаан: Дансны нэр таарахгүй");
         assertThat(m.data()).containsEntry("status", "REJECTED");
     }

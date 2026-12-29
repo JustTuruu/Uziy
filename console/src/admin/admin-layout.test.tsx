@@ -106,7 +106,7 @@ describe("Admin console layout", () => {
     vi.spyOn(adminApi, "stats").mockResolvedValue(stats(3, 5));
     render(<AdminLayout>x</AdminLayout>);
     expect(
-      await screen.findByRole("link", { name: /Мөнгө татах\s*3/ }),
+      await screen.findByRole("link", { name: /Мөнгө шилжүүлэх\s*3/ }),
     ).toBeTruthy();
     expect(screen.getByRole("link", { name: /Судалгаа\s*5/ })).toBeTruthy();
     expect(screen.getByRole("img", { name: "8 хүлээгдэж буй" })).toBeTruthy();
@@ -115,9 +115,9 @@ describe("Admin console layout", () => {
   it("shows no badges when the stats request fails", async () => {
     vi.spyOn(adminApi, "stats").mockRejectedValue(new Error("down"));
     render(<AdminLayout>x</AdminLayout>);
-    // Exact name: with a badge the accessible name would be "Мөнгө татах 3".
+    // Exact name: with a badge the accessible name would be "Мөнгө шилжүүлэх 3".
     expect(
-      await screen.findByRole("link", { name: "Мөнгө татах" }),
+      await screen.findByRole("link", { name: "Мөнгө шилжүүлэх" }),
     ).toBeTruthy();
   });
 });

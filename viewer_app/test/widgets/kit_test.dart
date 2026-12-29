@@ -145,7 +145,7 @@ void main() {
       await pumpKit(
         tester,
         AppButton(
-          label: 'Мөнгө татах',
+          label: 'Мөнгө шилжүүлэх',
           variant: AppButtonVariant.tonal,
           onPressed: () {},
         ),
@@ -159,7 +159,7 @@ void main() {
       expect(box.color, c.actionWash);
       expect(box.color, isNot(c.primary));
       expect(box.border, isNotNull);
-      final label = tester.widget<Text>(find.text('Мөнгө татах'));
+      final label = tester.widget<Text>(find.text('Мөнгө шилжүүлэх'));
       expect(label.style?.color, c.primary);
       final contrast = (c.actionWash.computeLuminance() + 0.05) /
           (c.primary.computeLuminance() + 0.05);

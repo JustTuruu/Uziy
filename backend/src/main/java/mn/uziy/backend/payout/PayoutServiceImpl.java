@@ -25,7 +25,7 @@ public class PayoutServiceImpl implements PayoutService {
 
     static final String USER_NOT_FOUND = Messages.USER_NOT_FOUND;
     static final String INSUFFICIENT_BALANCE = Messages.INSUFFICIENT_BALANCE;
-    static final String PAYOUT_NOT_FOUND = "Мөнгө татах хүсэлт олдсонгүй";
+    static final String PAYOUT_NOT_FOUND = "Мөнгө шилжүүлэх хүсэлт олдсонгүй";
     static final String ALREADY_DECIDED = "Энэ хүсэлтийг аль хэдийн шийдвэрлэсэн байна";
     static final String ACTION_PENDING = "VIEW_PAYOUTS";
     static final String ACTION_HISTORY = "VIEW_PAYOUT_HISTORY";

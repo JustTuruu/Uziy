@@ -65,7 +65,7 @@ void main() {
     final handle = tester.ensureSemantics();
     await pumpPayout(tester);
 
-    expect(find.text('Мөнгө татах'), findsOneWidget); // app bar title
+    expect(find.text('Мөнгө шилжүүлэх'), findsOneWidget); // app bar title
     expect(_amountText(tester), '5,000');
     expect(
       tester.getSemantics(find.text('5,000 ₮')),
@@ -95,7 +95,7 @@ void main() {
   testWidgets('no first-payout banner unless it is the first payout',
       (tester) async {
     await pumpPayout(tester);
-    expect(find.text('Эхний таталт'), findsNothing);
+    expect(find.text('Эхний шилжүүлэг'), findsNothing);
     expect(find.text(kOwnAccountNote), findsOneWidget);
     expect(find.byType(StatusBanner), findsNothing);
   });

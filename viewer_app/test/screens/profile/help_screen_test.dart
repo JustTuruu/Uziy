@@ -113,7 +113,7 @@ void main() {
   });
 
   test('the payout answer gives the current minimum', () {
-    final payout = kFaqItems.singleWhere((i) => i.question.contains('татах'));
+    final payout = kFaqItems.singleWhere((i) => i.question.contains('шилжүүлэх'));
     expect(payout.answer, contains(kPayoutMinimumLabel));
     expect(payout.answer, isNot(contains('1,000 ₮')));
   });

@@ -10,7 +10,7 @@ import '../../models/view_history_item.dart';
 import '../../utils/format.dart';
 
 /// Smallest payout a viewer can request, in tögrög. The wallet's
-/// "Мөнгө татах" button stays disabled below it and the payout form rejects
+/// "Мөнгө шилжүүлэх" button stays disabled below it and the payout form rejects
 /// smaller amounts. Owner, 2026-10-21: raised from 1,000 ₮; mirrors the
 /// backend's `MinimumPayoutRule.MINIMUM_PAYOUT`.
 const int kPayoutMinimum = 5000;
@@ -21,7 +21,7 @@ const String kPayoutMinimumLabel = '5,000 ₮';
 /// Amount the payout form opens with (also one of the quick picks).
 const int kDefaultPayoutAmount = kPayoutMinimum;
 
-const String kPayoutAmountLabel = 'Татах дүн';
+const String kPayoutAmountLabel = 'Шилжүүлэх дүн';
 
 /// The one line under the amount; it is also the error, in red, when the
 /// amount is too small (owner, 2026-12-29: no other explaining text here).
@@ -297,9 +297,9 @@ List<PayoutRequest> newlyDecided(
 /// One-line news for a decision that just arrived.
 String payoutDecisionMessage(PayoutRequest p) => switch (p.status) {
       PayoutStatus.approved =>
-        '${formatTugrik(p.amount)} татах хүсэлт тань батлагдлаа',
+        '${formatTugrik(p.amount)} шилжүүлэх хүсэлт тань батлагдлаа',
       PayoutStatus.rejected =>
-        '${formatTugrik(p.amount)} татах хүсэлт татгалзагдаж, мөнгө тань хэтэвчинд буцлаа',
+        '${formatTugrik(p.amount)} шилжүүлэх хүсэлт татгалзагдаж, мөнгө тань хэтэвчинд буцлаа',
       PayoutStatus.pending => '',
     };
 
@@ -308,7 +308,7 @@ String payoutDecisionMessage(PayoutRequest p) => switch (p.status) {
 const String kWalletHistoryTitle = 'Хэтэвчний түүх';
 const String kWalletHistoryEmptyTitle = 'Түүх хоосон байна';
 const String kWalletHistoryEmptyMessage =
-    'Мөнгөн урамшуулал авах, мөнгө татах бүрт энд бүртгэгдэнэ.';
+    'Мөнгөн урамшуулал авах, мөнгө шилжүүлэх бүрт энд бүртгэгдэнэ.';
 const String kWalletIncomeLabel = 'Нийт орлого';
 const String kWalletSpendingLabel = 'Нийт зарлага';
 
@@ -421,6 +421,8 @@ String payoutEntryStatus(PayoutRequest p) => switch (p.status) {
       PayoutStatus.rejected => 'Татгалзсан · хэтэвчинд буцсан',
     };
 
-/// Title of a payout row: 'Мөнгө татсан · Khan Bank'.
+/// Title of a payout row: 'Мөнгө шилжүүлэх · Khan Bank'.
+/// Not 'шилжүүлсэн': the row is also there while the request waits or after
+/// it was refused; the line under it says which.
 String payoutEntryTitle(PayoutRequest p) =>
-    p.bank.isEmpty ? 'Мөнгө татсан' : 'Мөнгө татсан · ${p.bank}';
+    p.bank.isEmpty ? 'Мөнгө шилжүүлэх' : 'Мөнгө шилжүүлэх · ${p.bank}';

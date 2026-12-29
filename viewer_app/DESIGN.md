@@ -231,7 +231,7 @@ Gently rounded throughout. Inputs, buttons and field-like tiles share one corner
 ### Buttons
 - **Shape:** gently rounded (16px), 54px tall, full width by default.
 - **Primary:** forest fill, white bold label; may carry a right-edge arrow (`trailingIcon`) with the label still centred.
-- **Tonal:** the action wash with forest ink and an action line — the screen's action when it sits next to a big forest surface ('Мөнгө татах' under the wallet card).
+- **Tonal:** the action wash with forest ink and an action line — the screen's action when it sits next to a big forest surface ('Мөнгө шилжүүлэх' under the wallet card).
 - **Secondary:** sage wash with a sage line border, ink label — the quiet alternative ('Бүртгүүлэх' under the sign-in button).
 - **Press / Loading / Disabled:** presses scale to 0.97 with a light haptic; loading swaps the label for a spinner and ignores taps; disabled turns sage with soft ink.
 

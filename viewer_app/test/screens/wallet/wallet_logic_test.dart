@@ -86,7 +86,7 @@ void main() {
 
     test('row copy', () {
       expect(payoutEntryTitle(_payout(1, PayoutStatus.pending)),
-          'Мөнгө татсан · Khan Bank');
+          'Мөнгө шилжүүлэх · Khan Bank');
       expect(payoutEntryStatus(_payout(1, PayoutStatus.pending)),
           'Хянагдаж байна');
       expect(payoutEntryStatus(_payout(1, PayoutStatus.approved)),
@@ -128,7 +128,7 @@ void main() {
 
     test('decision copy for the snack bar', () {
       expect(payoutDecisionMessage(_payout(1, PayoutStatus.approved)),
-          '5,000 ₮ татах хүсэлт тань батлагдлаа');
+          '5,000 ₮ шилжүүлэх хүсэлт тань батлагдлаа');
       expect(payoutDecisionMessage(_payout(1, PayoutStatus.rejected)),
           contains('хэтэвчинд буцлаа'));
     });

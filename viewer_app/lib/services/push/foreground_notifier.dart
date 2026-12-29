@@ -24,7 +24,7 @@ class LocalForegroundNotifier implements ForegroundNotifier {
   // channel now also carries payout decisions.
   static const channelName = 'Uziy мэдэгдэл';
   static const channelDescription =
-      'Шинэ видео, судалгаа болон мөнгө татах хүсэлтийн хариу';
+      'Шинэ видео, судалгаа болон мөнгө шилжүүлэх хүсэлтийн хариу';
 
   final FlutterLocalNotificationsPlugin _plugin;
   final _taps = StreamController<Map<String, String>>.broadcast();

@@ -16,7 +16,7 @@ import 'wallet_widgets.dart';
 class PayoutRequestScreen extends StatefulWidget {
   const PayoutRequestScreen({super.key, this.firstPayout = false});
 
-  /// Shows the 'Эхний таталт' notice — only before the viewer's first
+  /// Shows the 'Эхний шилжүүлэг' notice — only before the viewer's first
   /// payout, never again once one is waiting or paid.
   final bool firstPayout;
 
@@ -133,7 +133,7 @@ class _PayoutRequestScreenState extends State<PayoutRequestScreen> {
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: AppBar(
-          title: const Text('Мөнгө татах'),
+          title: const Text('Мөнгө шилжүүлэх'),
           backgroundColor: Colors.transparent,
         ),
         body: SafeArea(
@@ -156,7 +156,7 @@ class _PayoutRequestScreenState extends State<PayoutRequestScreen> {
                       child: StatusBanner(
                         tone: BannerTone.info,
                         icon: Icons.verified_user_outlined,
-                        title: 'Эхний таталт',
+                        title: 'Эхний шилжүүлэг',
                         message: kFirstPayoutNote,
                       ),
                     ),

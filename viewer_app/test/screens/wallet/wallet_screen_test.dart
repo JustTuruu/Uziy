@@ -100,7 +100,7 @@ void main() {
     expect(find.textContaining('Дансанд шилжүүлсэн'), findsOneWidget);
     expect(find.textContaining('Хянагдаж байна'), findsNothing);
     expect(find.text(WalletVerifiedBadge.verifiedLabel), findsOneWidget);
-    expect(find.text('5,000 ₮ татах хүсэлт тань батлагдлаа'), findsOneWidget,
+    expect(find.text('5,000 ₮ шилжүүлэх хүсэлт тань батлагдлаа'), findsOneWidget,
         reason: 'the decision is announced in a snack bar');
 
     // Nothing waits any more: no further polling.
@@ -133,7 +133,7 @@ void main() {
         });
     await _pumpWallet(tester);
 
-    expect(find.text('Мөнгө татах'), findsOneWidget);
+    expect(find.text('Мөнгө шилжүүлэх'), findsOneWidget);
     expect(find.textContaining('Эхний удаа'), findsNothing);
     expect(find.textContaining(kFirstPayoutNote), findsNothing);
     await _close(tester);
@@ -256,7 +256,7 @@ void main() {
         });
     await _pumpWallet(tester);
     final button =
-        tester.widget<AppButton>(find.widgetWithText(AppButton, 'Мөнгө татах'));
+        tester.widget<AppButton>(find.widgetWithText(AppButton, 'Мөнгө шилжүүлэх'));
     expect(button.variant, AppButtonVariant.tonal);
     await _close(tester);
   });

@@ -73,7 +73,7 @@ export default function PayoutsPage() {
   return (
     <>
       <PageHeader
-        title="Мөнгө татах хүсэлтүүд"
+        title="Мөнгө шилжүүлэх хүсэлтүүд"
         description="Дансны нэрийг бүртгэлтэй мэдээлэлтэй тулгах ⇒ баталгаажуулна"
       />
 
@@ -90,7 +90,7 @@ export default function PayoutsPage() {
             <div className="mt-1 text-[var(--color-text-primary)]">
               Данс хэрэглэгчийн өөрийн нэр дээр байгаа бол <b>Батлах</b>. Тохирохгүй тохиолдолд{" "}
               <b>Татгалзах</b> сонгож, шалтгааныг зааж өгнө. Эхний удаагийн
-              баталгаажсан таталтад хэрэглэгчийн <b>is_verified = TRUE</b>{" "}
+              баталгаажсан шилжүүлэгт хэрэглэгчийн <b>is_verified = TRUE</b>{" "}
               болно. Мөнгө шилжүүлэх ажиллагаа одоохондоо гараар хийгдэнэ.
             </div>
           </div>
@@ -166,7 +166,7 @@ export default function PayoutsPage() {
                         <div className="flex items-center gap-2">
                           <div className="font-semibold">{p.accountName}</div>
                           {p.isFirstPayout && (
-                            <Badge tone="warning">Эхний таталт</Badge>
+                            <Badge tone="warning">Эхний шилжүүлэг</Badge>
                           )}
                         </div>
                         <div className="text-xs text-[var(--color-text-muted)]">

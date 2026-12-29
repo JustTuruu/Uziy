@@ -35,7 +35,7 @@ function buildNav(pendingPayouts: number, pendingCampaigns: number): NavItem[] {
     },
     {
       href: "/admin/payouts",
-      label: "Мөнгө татах",
+      label: "Мөнгө шилжүүлэх",
       icon: <Wallet size={16} />,
       badge: pendingPayouts,
       section: "Хяналт",

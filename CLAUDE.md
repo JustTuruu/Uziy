@@ -954,7 +954,7 @@ already completed).
   off, app unaffected (no `google-services.json` / `GoogleService-Info.plist` are committed).
 - **Payout decisions are pushed too (2026-10-14)**: `PayoutPushNotifier` (Observer on `PayoutDecided`, @Async,
   AFTER_COMMIT, never fails the decision) sends to every device of that viewer (`DeviceTokenRepository.findTokensByUserId`).
-  `PushMessageFactory.payoutDecided`: 'Мөнгө татах хүсэлт батлагдлаа' / '… татгалзагдлаа', body with amount + bank or
+  `PushMessageFactory.payoutDecided`: 'Мөнгө шилжүүлэх хүсэлт батлагдлаа' / '… татгалзагдлаа', body with amount + bank or
   the refund + reason, data `{type: PAYOUT, payoutId, status}`. Flutter: `PushMessageParser` returns a sealed
   `PushLink` (`CampaignPush` | `PayoutPush`); `PushNavigator` opens the wallet for a payout (`walletRoute`,
   `PushNavigationTarget.go`). The Android channel id stays `campaigns`, its name is now 'Uziy мэдэгдэл'.
@@ -1079,7 +1079,7 @@ belongs at the `_submit()` TODO — it triggers the atomic transaction in spec �
 ### `lib/screens/wallet/wallet_screen.dart`
 
 Gold balance card + fake transaction history (rewards + one payout). Tap
-"Мөнгө татах" → `/wallet/payout`.
+"Мөнгө шилжүүлэх" → `/wallet/payout`.
 
 ### `lib/screens/wallet/payout_request_screen.dart`
 
@@ -1091,7 +1091,7 @@ Gold balance card + fake transaction history (rewards + one payout). Tap
   re-add it without asking the owner. **Amount (2026-10-14)**: a framed input the viewer types into, grouped as they
   type (`PayoutAmountFormatter`, `12500` -> `12,500`; read it back with `payoutAmountOf`, never `double.parse`),
   with the quick-pick chips under it filling the same field (no label over them; the only text is `kPayoutAmountHelper`
-  'Доод дүн 5,000 ₮', which turns red as the error — owner, 2026-12-29); focusing the field selects the amount. The 'Эхний таталт' notice (payout form, route `extra: true`)
+  'Доод дүн 5,000 ₮', which turns red as the error — owner, 2026-12-29); focusing the field selects the amount. The 'Эхний шилжүүлэг' notice (payout form, route `extra: true`)
   shows only while `isBeforeFirstPayout` — unverified and no waiting/paid request (a rejected one keeps it). Names (2026-10-14): registration asks овог (`lastName`) and нэр (`firstName`)
   separately — `RegisterViewerReq` (letters, spaces, hyphens, apostrophes; max 60; same rule as the app's
   `AuthValidators.lastName/firstName`), `users.last_name/first_name` (V11, null for older accounts and companies),
@@ -1208,7 +1208,7 @@ the next session can uncomment once the backend exists.
   - Home cards have **no 'Үзэх / Бөглөх' button** (the card is the button); the `RewardChip` sits on the publisher line.
   - `RewardChip` is no longer gold: `context.colors.actionWash` fill, `actionLine` hairline, primary ink (AA in both
     themes), no glow. `AppPalette.actionWash/actionLine` are shared with the new `AppButtonVariant.tonal`, which the
-    wallet's 'Мөнгө татах' uses (a forest button under the forest card melted into it).
+    wallet's 'Мөнгө шилжүүлэх' uses (a forest button under the forest card melted into it).
   - `FeedFilterBar` = three natural-width `FeedFilterChip`s (icon + name, flat forest when chosen, sideways scroll if
     tight), no counts. `EarningsHeroCard.lookIn`: the same flat forest sheet (`brandSheet`) with white ink in light and dark (2026-12-26).
   - Wallet: tapping 'Нийт орлого' / 'Нийт зарлага' narrows the history (`WalletHistoryFilter`,
@@ -1256,6 +1256,8 @@ the next session can uncomment once the backend exists.
   payout form (`kFirstPayoutNote`; later payouts show `kOwnAccountNote` instead), not on the wallet page. Full texts stay
   where they protect the viewer: account deletion, errors, terms, privacy, and the spec's `IncentiveBanner`.
   `test/copy/viewer_copy_test.dart` caps the helper lines.
+- **Cashing out is 'Мөнгө шилжүүлэх' (owner, 2026-12-29)**, never 'Мөнгө татах' / 'таталт', in the app, the push texts, the
+  backend messages and the console. `viewer_copy_test.dart` guards the app; code names stay `payout`.
 - **No "админ" in viewer-facing copy (owner, 2026-10-14).** Say what happens ('Таны дансны мэдээллийг шалгасны
   дараа …'), not who does it; in policy text use 'эрх бүхий ажилтан'. `test/copy/viewer_copy_test.dart` scans
   `lib/` string literals and fails on the word (comments are fine).

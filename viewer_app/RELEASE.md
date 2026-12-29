@@ -37,7 +37,7 @@
    flutter build ipa --release --dart-define=API_BASE_URL=https://api.<таны-домэйн>
    # build/ios/ipa/*.ipa → Transporter апп эсвэл: xcrun altool / Xcode Organizer → Distribute
    ```
-8. ☐ TestFlight дээр өөрөө туршина (бүртгүүлэх, видео, судалгаа, мөнгө татах, push, бүртгэл устгах).
+8. ☐ TestFlight дээр өөрөө туршина (бүртгүүлэх, видео, судалгаа, мөнгө шилжүүлэх, push, бүртгэл устгах).
 
 ## 2. Google Play
 
@@ -77,7 +77,7 @@
 - Бүртгэл устгахад юу болох (backend `AccountDeletionServiceImpl`, апп болон privacy хуудсанд ижил текст):
   утас, овог нэр, хүйс, төрсөн огноо, хот/дүүрэг, статистикийн зөвшөөрөл, push token, чөлөөт хариулт устана;
   хэтэвчийн үлдэгдэл буцаагдахгүй; сонголттой хариулт ба үзсэн түүх хүнтэй холбогдохгүйгээр нийлбэрт үлдэнэ;
-  шийдвэрлэгдсэн мөнгө татах бүртгэл дүн/банк/огноотой, нэргүй, дансны сүүлийн 4 оронтойгоор үлдэнэ (нягтлан
+  шийдвэрлэгдсэн мөнгө шилжүүлэх бүртгэл дүн/банк/огноотой, нэргүй, дансны сүүлийн 4 оронтойгоор үлдэнэ (нягтлан
   бодох бүртгэл — нягтланчаараа хугацааг тогтоолгоно); PENDING хүсэлттэй үед устгах боломжгүй (409).
 
 ## 5. App Store "App Privacy" асуулга (`ios/Runner/PrivacyInfo.xcprivacy`-тэй таарах ёстой)
@@ -87,7 +87,7 @@
 | Apple data type | Юу | Purpose |
 |---|---|---|
 | Contact Info → Phone Number | нэвтрэх, SMS баталгаажуулалт | App Functionality |
-| Contact Info → Name | овог/нэр (мөнгө татахад тулгах) | App Functionality |
+| Contact Info → Name | овог/нэр (мөнгө шилжүүлэхэд тулгах) | App Functionality |
 | Location → Coarse Location | хот/аймаг, дүүрэг/сум (GPS биш, хэрэглэгч сонгоно) | App Functionality, Analytics |
 | Other Data → Other Data Types | хүйс, төрсөн огноо (targeting, 13+ нас) | App Functionality, Analytics |
 | Financial Info → Other Financial Info | банк, дансны дугаар/нэр, хэтэвчийн үлдэгдэл | App Functionality |

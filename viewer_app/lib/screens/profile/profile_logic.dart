@@ -16,7 +16,7 @@ const String kEmptyValue = '—';
 /// Copy used by the verification badge and hint.
 const String kVerifiedLabel = 'Баталгаажсан';
 const String kUnverifiedLabel = 'Баталгаажаагүй';
-const String kUnverifiedHint = 'Анхны мөнгө татахад баталгаажна';
+const String kUnverifiedHint = 'Анхны мөнгө шилжүүлэхэд баталгаажна';
 
 /// Snackbar copy.
 const String kLogoutFailed = 'Гарахад алдаа гарлаа. Дахин оролдоно уу.';

@@ -468,16 +468,16 @@ class WalletVerifiedBadge extends StatelessWidget {
   }
 }
 
-/// 'Мөнгө татахад 600 ₮ дутуу' + percent + a bar, on the panel under the
+/// 'Мөнгө шилжүүлэхэд 600 ₮ дутуу' + percent + a bar, on the panel under the
 /// wallet card.
 class PayoutProgressMeter extends StatelessWidget {
   const PayoutProgressMeter({super.key, required this.progress});
 
   final PayoutProgress progress;
 
-  /// 'Мөнгө татахад 600 ₮ дутуу'.
+  /// 'Мөнгө шилжүүлэхэд 600 ₮ дутуу'.
   static String labelFor(PayoutProgress p) =>
-      'Мөнгө татахад ${formatTugrik(p.remaining)} дутуу';
+      'Мөнгө шилжүүлэхэд ${formatTugrik(p.remaining)} дутуу';
 
   @override
   Widget build(BuildContext context) {

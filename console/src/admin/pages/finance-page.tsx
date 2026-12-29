@@ -72,7 +72,7 @@ export default function FinancePage() {
           hint="Судалгааны төсвөөс"
         />
         <StatCard
-          label="Хүлээгдэж буй таталт"
+          label="Хүлээгдэж буй шилжүүлэг"
           value={stats ? String(stats.pendingPayouts) : "—"}
           icon={<PiggyBank size={16} />}
         />

@@ -261,7 +261,7 @@ class _WalletScreenState extends State<WalletScreen> {
             // Tonal, not the solid action fill: right under the green card
             // a forest button melted into it (owner, 2026-10-21).
             AppButton(
-              label: 'Мөнгө татах',
+              label: 'Мөнгө шилжүүлэх',
               icon: Icons.account_balance_rounded,
               variant: AppButtonVariant.tonal,
               haptic: true,

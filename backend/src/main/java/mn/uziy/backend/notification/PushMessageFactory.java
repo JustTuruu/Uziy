@@ -14,8 +14,8 @@ public class PushMessageFactory {
 
     static final String VIDEO_TITLE = "Шинэ видео";
     static final String SURVEY_TITLE = "Шинэ судалгаа";
-    static final String PAYOUT_APPROVED_TITLE = "Мөнгө татах хүсэлт батлагдлаа";
-    static final String PAYOUT_REJECTED_TITLE = "Мөнгө татах хүсэлт татгалзагдлаа";
+    static final String PAYOUT_APPROVED_TITLE = "Мөнгө шилжүүлэх хүсэлт батлагдлаа";
+    static final String PAYOUT_REJECTED_TITLE = "Мөнгө шилжүүлэх хүсэлт татгалзагдлаа";
 
     /** A newly live campaign; {@code advertiser} is the company name (or the campaign title). */
     public PushMessage campaignLive(CampaignEntity campaign, String advertiser) {

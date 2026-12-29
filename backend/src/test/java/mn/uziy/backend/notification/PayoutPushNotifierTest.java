@@ -48,7 +48,7 @@ class PayoutPushNotifierTest {
 
         ArgumentCaptor<PushMessage> msg = ArgumentCaptor.forClass(PushMessage.class);
         verify(sender).send(msg.capture(), eq(List.of("a", "b")));
-        assertThat(msg.getValue().title()).isEqualTo("Мөнгө татах хүсэлт батлагдлаа");
+        assertThat(msg.getValue().title()).isEqualTo("Мөнгө шилжүүлэх хүсэлт батлагдлаа");
         assertThat(msg.getValue().data()).containsEntry("type", "PAYOUT");
         verify(deviceTokens, never()).deleteAllByTokenIn(any());
     }
@@ -61,7 +61,7 @@ class PayoutPushNotifierTest {
 
         ArgumentCaptor<PushMessage> msg = ArgumentCaptor.forClass(PushMessage.class);
         verify(sender).send(msg.capture(), eq(List.of("a")));
-        assertThat(msg.getValue().title()).isEqualTo("Мөнгө татах хүсэлт татгалзагдлаа");
+        assertThat(msg.getValue().title()).isEqualTo("Мөнгө шилжүүлэх хүсэлт татгалзагдлаа");
     }
 
     @Test

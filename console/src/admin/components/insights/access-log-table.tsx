@@ -11,8 +11,8 @@ const ACTION_LABELS: Record<string, string> = {
   VIEW_USERS: "Хэрэглэгчдийн жагсаалт харсан",
   VIEW_USER: "Хэрэглэгчийн мэдээлэл харсан",
   VIEW_COMPANIES: "Компаниудын жагсаалт харсан",
-  VIEW_PAYOUTS: "Мөнгө татах хүсэлтүүд харсан",
-  VIEW_PAYOUT_HISTORY: "Мөнгө татах түүх харсан",
+  VIEW_PAYOUTS: "Мөнгө шилжүүлэх хүсэлтүүд харсан",
+  VIEW_PAYOUT_HISTORY: "Мөнгө шилжүүлэх түүх харсан",
 };
 
 export function actionLabel(action: string): string {
@@ -25,7 +25,7 @@ export function AccessLogTable({ entries }: { entries: AccessLogEntry[] }) {
     <Card>
       <CardHeader
         title="Хандалтын бүртгэл"
-        description="Статистик, хэрэглэгчийн болон мөнгө татах мэдээлэлд хандсан бүр (сүүлийн 200)"
+        description="Статистик, хэрэглэгчийн болон мөнгө шилжүүлэх мэдээлэлд хандсан бүр (сүүлийн 200)"
       />
       <CardBody className="overflow-x-auto p-0">
         <table className="w-full text-sm">

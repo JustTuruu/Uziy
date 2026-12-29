@@ -136,7 +136,7 @@ void main() {
               progress: payoutProgress(user.balance)),
           const SizedBox(height: 16),
           AppButton(
-              label: 'Мөнгө татах',
+              label: 'Мөнгө шилжүүлэх',
               icon: Icons.account_balance_rounded,
               variant: AppButtonVariant.tonal,
               onPressed: () {}),
