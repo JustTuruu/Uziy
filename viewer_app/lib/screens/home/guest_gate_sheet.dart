@@ -3,8 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../widgets/ui.dart';
 
-const String kGuestGateTitle = 'Та урамшууллыг өөрийг болгохын тулд';
-const String kGuestGateMessage = 'Нэвтэх эсвэл Бүртгүүлэнэ үү.';
+const String kGuestGateTitle = 'Урамшуулал авахын тулд нэвтэрнэ үү';
 const String kGuestRegisterLabel = 'Бүртгүүлэх';
 const String kGuestLoginLabel = 'Нэвтрэх';
 
@@ -72,13 +71,6 @@ class GuestGateSheet extends StatelessWidget {
               textAlign: TextAlign.center,
               style: context.textStyles.headline,
             ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            kGuestGateMessage,
-            textAlign: TextAlign.center,
-            style: context.textStyles.body
-                .copyWith(color: context.colors.textSecondary),
           ),
           const SizedBox(height: AppSpacing.xxl),
           AppButton(

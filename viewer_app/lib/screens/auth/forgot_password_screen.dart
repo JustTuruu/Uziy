@@ -11,9 +11,7 @@ import 'login_fields.dart';
 import 'otp_widgets.dart';
 
 const String kForgotTitle = 'Нууц үг сэргээх';
-const String kForgotSubtitle =
-    'Бүртгэлтэй утасны дугаараа оруулна уу. Дараа нь тэр утаснаасаа нэг SMS '
-    'илгээж баталгаажуулна.';
+const String kForgotSubtitle = 'Бүртгэлтэй утасны дугаараа оруулна уу.';
 const String kForgotSendLabel = 'Үргэлжлүүлэх';
 
 /// Step 1 of a password reset: the phone number. Opens a password-reset

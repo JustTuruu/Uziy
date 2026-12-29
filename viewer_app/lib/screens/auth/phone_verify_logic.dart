@@ -15,20 +15,16 @@ const Duration kPhoneVerifyPollInterval = Duration(seconds: 3);
 const Duration kPhoneVerifyExpiryGrace = Duration(seconds: 10);
 
 const String kPhoneVerifyTitle = 'Утсаа баталгаажуулах';
-const String kPhoneVerifySubtitle =
-    'Бүртгэлээ дуусгахын тулд өөрийн утаснаасаа нэг SMS илгээнэ үү.';
+const String kPhoneVerifySubtitle = 'Өөрийн утаснаасаа SMS илгээнэ үү.';
 const String kSendSmsLabel = 'SMS илгээх';
 const String kSmsToLabel = 'Хүлээн авах дугаар';
 const String kSmsTextLabel = 'Текст';
 
-/// The operator's price of the one verification SMS, said the same way on
-/// the register page and on the verify page.
-const String kSmsPriceNote = 'SMS-ийн төлбөр 150₮ (операторын үнэ).';
-const String kSmsCostNote = '$kSmsPriceNote Нэг удаа илгээхэд хангалттай.';
+/// The operator's price of the one verification SMS.
+const String kSmsCostNote = 'SMS-ийн төлбөр 150₮';
 const String kWaitingForSms = 'Таны SMS-ийг хүлээж байна…';
 const String kCreatingAccount = 'Бүртгэл үүсгэж байна…';
-const String kResetVerifySubtitle =
-    'Нууц үгээ сэргээхийн тулд бүртгэлтэй утаснаасаа нэг SMS илгээнэ үү.';
+const String kResetVerifySubtitle = 'Бүртгэлтэй утаснаасаа SMS илгээнэ үү.';
 const String kPhoneConfirmed = 'Утас баталгаажлаа…';
 const String kSmsAppFailed =
     'SMS апп нээгдсэнгүй. Дээрх кодыг 144773 дугаарт гараар илгээнэ үү.';

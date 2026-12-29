@@ -23,11 +23,10 @@ Future<void> _open(WidgetTester tester, List<GuestChoice?> results) async {
 }
 
 void main() {
-  testWidgets('shows the explanation and both choices', (tester) async {
+  testWidgets('one sentence and both choices', (tester) async {
     await _open(tester, []);
 
     expect(find.text(kGuestGateTitle), findsOneWidget);
-    expect(find.text(kGuestGateMessage), findsOneWidget);
     expect(find.text(kGuestRegisterLabel), findsOneWidget);
     expect(find.text(kGuestLoginLabel), findsOneWidget);
   });
