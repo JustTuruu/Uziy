@@ -44,6 +44,10 @@ String _amountText(WidgetTester tester) => tester
     .controller
     .text;
 
+/// The hint and the error say the same thing; an error turns it red.
+bool _amountHasError(WidgetTester tester) =>
+    tester.state<FormFieldState<String>>(_amountField).hasError;
+
 Future<void> _tapSubmit(WidgetTester tester) async {
   // Like a user closing the keyboard first: a focused field would otherwise
   // scroll itself back into view and push the button off-screen.
@@ -81,7 +85,9 @@ void main() {
   ) async {
     await pumpPayout(tester, firstPayout: true);
     expect(find.byType(StatusBanner), findsOneWidget);
-    expect(find.textContaining('заавал таарсан'), findsOneWidget);
+    expect(find.text(kFirstPayoutNote), findsOneWidget);
+    // Said once: not again under 'Дансны мэдээлэл'.
+    expect(find.text(kOwnAccountNote), findsNothing);
     expect(find.textContaining('is_verified'), findsNothing);
   });
 
@@ -90,6 +96,7 @@ void main() {
       (tester) async {
     await pumpPayout(tester);
     expect(find.text('Эхний таталт'), findsNothing);
+    expect(find.text(kOwnAccountNote), findsOneWidget);
     expect(find.byType(StatusBanner), findsNothing);
   });
 
@@ -135,9 +142,17 @@ void main() {
       expect(
           tester.getSemantics(find.text(chip)), isSemantics(isSelected: false));
     }
-    expect(find.text(kQuickAmountsLabel), findsOneWidget);
-    expect(find.text(kPayoutAmountHelper), findsOneWidget);
     handle.dispose();
+  });
+
+  /// Owner, 2026-12-29: too much text around the amount.
+  testWidgets('the amount explains itself with the minimum only',
+      (tester) async {
+    await pumpPayout(tester);
+
+    expect(find.text('Доод дүн 5,000 ₮'), findsOneWidget);
+    expect(find.textContaining('Хурдан сонгох'), findsNothing);
+    expect(find.textContaining('доороос сонгоно уу'), findsNothing);
   });
 
   testWidgets('typing a quick amount lights up its chip', (tester) async {
@@ -228,7 +243,7 @@ void main() {
       findsOneWidget,
     );
     // Amount is prefilled with a valid 5,000.
-    expect(find.text('Хамгийн бага дүн: 5,000 ₮'), findsNothing);
+    expect(_amountHasError(tester), isFalse);
     // Still on the form: nothing was sent.
     expect(find.byType(PayoutSuccessSheet), findsNothing);
   });
@@ -250,14 +265,15 @@ void main() {
     await pumpPayout(tester);
     await tester.enterText(_amountField, '1000');
     await _tapSubmit(tester);
-    expect(find.text('Хамгийн бага дүн: 5,000 ₮'), findsOneWidget);
+    expect(_amountHasError(tester), isTrue);
+    expect(find.text(kPayoutAmountHelper), findsOneWidget);
 
     // A quick amount fixes it immediately.
     await tester.ensureVisible(find.text('5,000 ₮'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('5,000 ₮'));
     await tester.pumpAndSettle();
-    expect(find.text('Хамгийн бага дүн: 5,000 ₮'), findsNothing);
+    expect(_amountHasError(tester), isFalse);
   });
 
   /// The national ID is no longer asked for (owner, 2026-10-14).

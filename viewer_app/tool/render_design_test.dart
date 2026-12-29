@@ -20,8 +20,10 @@ import 'package:viewer_app/screens/auth/login_screen.dart';
 import 'package:viewer_app/screens/auth/register_screen.dart';
 import 'package:viewer_app/screens/home/feed_logic.dart';
 import 'package:viewer_app/screens/home/feed_widgets.dart';
+import 'package:viewer_app/screens/home/guest_gate_sheet.dart';
 import 'package:viewer_app/screens/profile/profile_widgets.dart';
 import 'package:viewer_app/screens/survey/survey_widgets.dart';
+import 'package:viewer_app/screens/wallet/payout_request_screen.dart';
 import 'package:viewer_app/screens/wallet/voucher_widgets.dart';
 import 'package:viewer_app/screens/wallet/wallet_logic.dart';
 import 'package:viewer_app/screens/wallet/wallet_widgets.dart';
@@ -311,6 +313,8 @@ void main() {
             ),
           ),
         ),
+        'payout': const PayoutRequestScreen(firstPayout: true),
+        'guest-gate': const Scaffold(body: Center(child: GuestGateSheet())),
         'login': const LoginScreen(),
         'register': const RegisterScreen(),
       };
@@ -328,6 +332,8 @@ void main() {
     'help',
     'profile',
     'survey',
+    'payout',
+    'guest-gate',
     'login',
     'register',
     'birth-date',

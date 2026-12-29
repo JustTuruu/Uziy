@@ -124,32 +124,19 @@ void main() {
     await _close(tester);
   });
 
-  group('first-payout note under the button', () {
-    const note = 'Эхний удаа мөнгө татахад';
+  /// Owner, 2026-12-29: less text. The payout form says it, once.
+  testWidgets('no first-payout explanation on the wallet page', (tester) async {
+    FakeApi.install((call) => switch (call.path) {
+          '/viewer/me' => FakeReply(200, _me(balance: 5000, verified: false)),
+          '/viewer/payouts' || '/viewer/history' => const FakeReply(200, []),
+          _ => const FakeReply(404),
+        });
+    await _pumpWallet(tester);
 
-    void backendWith(List<Map<String, Object?>> payouts) =>
-        FakeApi.install((call) => switch (call.path) {
-              '/viewer/me' =>
-                FakeReply(200, _me(balance: 5000, verified: false)),
-              '/viewer/payouts' => FakeReply(200, payouts),
-              '/viewer/history' => const FakeReply(200, []),
-              _ => const FakeReply(404),
-            });
-
-    testWidgets('shown before the first payout', (tester) async {
-      backendWith(const []);
-      await _pumpWallet(tester);
-      expect(find.textContaining(note), findsOneWidget);
-      await _close(tester);
-    });
-
-    /// Regression (2026-10-14): it stayed after the first request was made.
-    testWidgets('gone once the first request is waiting', (tester) async {
-      backendWith([_payout('PENDING')]);
-      await _pumpWallet(tester);
-      expect(find.textContaining(note), findsNothing);
-      await _close(tester);
-    });
+    expect(find.text('Мөнгө татах'), findsOneWidget);
+    expect(find.textContaining('Эхний удаа'), findsNothing);
+    expect(find.textContaining(kFirstPayoutNote), findsNothing);
+    await _close(tester);
   });
 
   testWidgets('the card shows the registered name', (tester) async {

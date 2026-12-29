@@ -43,10 +43,6 @@ class _WalletScreenState extends State<WalletScreen> {
   String? _error;
   late final AutoRefresher _refresher = AutoRefresher(onRefresh: _load);
 
-  static const _unverifiedNote =
-      'Эхний удаа мөнгө татахад дансны нэрийг таны бүртгэлтэй '
-      'мэдээлэлтэй тулгаж баталгаажуулна.';
-
   @override
   void initState() {
     super.initState();
@@ -271,16 +267,6 @@ class _WalletScreenState extends State<WalletScreen> {
               haptic: true,
               onPressed: canPayout ? _openPayoutForm : null,
             ),
-            if (isBeforeFirstPayout(
-              isVerified: me.isVerified,
-              payouts: _payouts ?? const [],
-            )) ...[
-              const SizedBox(height: AppSpacing.md),
-              const WalletNote(
-                icon: Icons.verified_user_outlined,
-                text: _unverifiedNote,
-              ),
-            ],
           ],
         ),
       ),

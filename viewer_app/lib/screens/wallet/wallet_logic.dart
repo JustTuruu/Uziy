@@ -22,9 +22,16 @@ const String kPayoutMinimumLabel = '5,000 ₮';
 const int kDefaultPayoutAmount = kPayoutMinimum;
 
 const String kPayoutAmountLabel = 'Татах дүн';
-const String kPayoutAmountHelper =
-    'Дүнгээ бичнэ үү, эсвэл доороос сонгоно уу. Хамгийн багадаа $kPayoutMinimumLabel.';
-const String kQuickAmountsLabel = 'Хурдан сонгох';
+
+/// The one line under the amount; it is also the error, in red, when the
+/// amount is too small (owner, 2026-12-29: no other explaining text here).
+const String kPayoutAmountHelper = 'Доод дүн $kPayoutMinimumLabel';
+
+/// Said once on the payout form: the notice before the first payout, the
+/// line under 'Дансны мэдээлэл' on every later one.
+const String kFirstPayoutNote =
+    'Дансны нэр таны бүртгэлтэй нэртэй таарах ёстой.';
+const String kOwnAccountNote = 'Данс таны өөрийн нэр дээр байх ёстой';
 
 /// Quick-pick amounts offered under the payout amount field.
 const List<int> kQuickPayoutAmounts = [5000, 10000, 20000, 50000];
@@ -217,7 +224,7 @@ int? selectedQuickAmount(
 /// Amount: whole tögrög, at least [kPayoutMinimum].
 String? validatePayoutAmount(String? value) {
   final n = payoutAmountOf(value) ?? 0;
-  if (n < kPayoutMinimum) return 'Хамгийн бага дүн: $kPayoutMinimumLabel';
+  if (n < kPayoutMinimum) return kPayoutAmountHelper;
   return null;
 }
 

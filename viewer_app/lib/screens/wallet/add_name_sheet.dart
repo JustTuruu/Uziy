@@ -7,8 +7,7 @@ import '../auth/auth_widgets.dart';
 
 const String kAddNameTitle = 'Нэрээ нэмэх';
 const String kAddNameNote =
-    'Карт дээр болон мөнгө татахад таны овог, нэрийг ашиглана. Нэг л удаа '
-    'оруулах тул дансныхаа эзэмшигчийн нэртэй адил бичнэ үү.';
+    'Дансны нэртэйгээ адил бичнэ үү. Дараа нь өөрчлөх боломжгүй.';
 const String kAddNameSave = 'Хадгалах';
 const String kAddNameSaved = 'Нэр хадгалагдлаа';
 

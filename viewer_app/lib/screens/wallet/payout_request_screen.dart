@@ -157,10 +157,7 @@ class _PayoutRequestScreenState extends State<PayoutRequestScreen> {
                         tone: BannerTone.info,
                         icon: Icons.verified_user_outlined,
                         title: 'Эхний таталт',
-                        message: 'Эхний удаа мөнгө татахад дансны нэр таны '
-                            'бүртгэлтэй мэдээлэлтэй заавал таарсан байх '
-                            'шаардлагатай. Ингэснээр таны бүртгэл '
-                            'баталгаажна.',
+                        message: kFirstPayoutNote,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.xxl),
@@ -246,7 +243,6 @@ class _PayoutRequestScreenState extends State<PayoutRequestScreen> {
                 color: context.colors.textTertiary,
               ),
               helperText: kPayoutAmountHelper,
-              helperMaxLines: 2,
               prefixIcon: const Padding(
                 padding: EdgeInsets.only(
                   left: AppSpacing.md,
@@ -269,11 +265,6 @@ class _PayoutRequestScreenState extends State<PayoutRequestScreen> {
             validator: validatePayoutAmount,
           ),
           const SizedBox(height: AppSpacing.lg),
-          Text(
-            kQuickAmountsLabel,
-            style: context.textStyles.caption,
-          ),
-          const SizedBox(height: AppSpacing.sm),
           ValueListenableBuilder<TextEditingValue>(
             valueListenable: _amountCtrl,
             builder: (context, value, _) => QuickAmountChips(
@@ -303,9 +294,10 @@ class _PayoutRequestScreenState extends State<PayoutRequestScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionHeader(
+        SectionHeader(
           title: 'Дансны мэдээлэл',
-          subtitle: 'Данс таны өөрийн нэр дээр байх ёстой',
+          // The first-payout notice above already says it.
+          subtitle: widget.firstPayout ? null : kOwnAccountNote,
         ),
         const SizedBox(height: AppSpacing.md),
         AppCard(

@@ -570,13 +570,6 @@ void main() {
     });
   });
 
-  group('WalletNote', () {
-    testWidgets('shows its text', (tester) async {
-      await pumpWallet(tester, const WalletNote(text: 'Тэмдэглэл'));
-      expect(find.text('Тэмдэглэл'), findsOneWidget);
-    });
-  });
-
   test('walletErrorSnackBar carries the message', () {
     final bar = walletErrorSnackBar('Алдаа', palette: const AppPalette(false));
     expect(bar.content, isA<Row>());

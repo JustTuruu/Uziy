@@ -664,36 +664,6 @@ class WalletCardSkeleton extends StatelessWidget {
   }
 }
 
-/// Subtle icon + caption row (e.g. the first-payout verification note).
-class WalletNote extends StatelessWidget {
-  const WalletNote({
-    super.key,
-    required this.text,
-    this.icon = Icons.info_outline_rounded,
-  });
-
-  final String text;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 1),
-            child: Icon(icon, size: 16, color: context.colors.textSecondary),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(child: Text(text, style: context.textStyles.caption)),
-        ],
-      ),
-    );
-  }
-}
-
 // --- Payout form pieces -----------------------------------------------------
 
 /// Quick-pick amount pills ('5,000 ₮', '10,000 ₮', ...). Four across when they
@@ -1084,9 +1054,7 @@ class PayoutSuccessSheet extends StatelessWidget {
   final VoidCallback onDone;
 
   static const String title = 'Хүсэлт хүлээн авлаа';
-  static const String message =
-      'Таны дансны мэдээллийг шалгасны дараа мөнгө шилжинэ. '
-      'Эхний амжилттай таталтын дараа таны бүртгэл баталгаажна.';
+  static const String message = 'Дансыг шалгасны дараа мөнгө шилжинэ.';
   static const String doneLabel = 'Ойлголоо';
 
   @override

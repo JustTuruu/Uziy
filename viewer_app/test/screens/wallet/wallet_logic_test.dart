@@ -445,7 +445,7 @@ void main() {
 
   group('validators keep the original rules', () {
     test('amount: at least 5,000', () {
-      expect(validatePayoutAmount(null), 'Хамгийн бага дүн: 5,000 ₮');
+      expect(validatePayoutAmount(null), 'Доод дүн 5,000 ₮');
       expect(validatePayoutAmount(''), isNotNull);
       expect(validatePayoutAmount('1000'), isNotNull);
       expect(validatePayoutAmount('4,999'), isNotNull);
