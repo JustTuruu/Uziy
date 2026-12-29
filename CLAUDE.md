@@ -1090,8 +1090,9 @@ Gold balance card + fake transaction history (rewards + one payout). Tap
   payouts table and `payout_requests.national_id` (dropped in `V10`, stored values deleted) are all gone. Do not
   re-add it without asking the owner. **Amount (2026-10-14)**: a framed input the viewer types into, grouped as they
   type (`PayoutAmountFormatter`, `12500` -> `12,500`; read it back with `payoutAmountOf`, never `double.parse`),
-  with the quick-pick chips under it filling the same field; focusing the field selects the amount. The 'Эхний таталт' notice (payout form, route `extra: true`) and the wallet's
-  note show only while `isBeforeFirstPayout` — unverified and no waiting/paid request (a rejected one keeps it). Names (2026-10-14): registration asks овог (`lastName`) and нэр (`firstName`)
+  with the quick-pick chips under it filling the same field (no label over them; the only text is `kPayoutAmountHelper`
+  'Доод дүн 5,000 ₮', which turns red as the error — owner, 2026-12-29); focusing the field selects the amount. The 'Эхний таталт' notice (payout form, route `extra: true`)
+  shows only while `isBeforeFirstPayout` — unverified and no waiting/paid request (a rejected one keeps it). Names (2026-10-14): registration asks овог (`lastName`) and нэр (`firstName`)
   separately — `RegisterViewerReq` (letters, spaces, hyphens, apostrophes; max 60; same rule as the app's
   `AuthValidators.lastName/firstName`), `users.last_name/first_name` (V11, null for older accounts and companies),
   returned in `Me`. The wallet card prints `walletCardName`: НЭР ОВОГ in capitals, **only the registered name**
@@ -1250,6 +1251,11 @@ the next session can uncomment once the backend exists.
   may keep `keyboardDismissBehavior: onDrag` as well.
 - **Copy is Mongolian Cyrillic throughout.** If you add new strings, match the
   tone (short, informal, second-person plural "Та"). Don't switch to Latin.
+- **Little text (owner, 2026-12-29).** A screen says a thing once, in one short line; no line that only repeats a title or
+  explains an obvious control ('Хурдан сонгох', 'Өөрт тухтай …' were removed). The first-payout rule is only on the
+  payout form (`kFirstPayoutNote`; later payouts show `kOwnAccountNote` instead), not on the wallet page. Full texts stay
+  where they protect the viewer: account deletion, errors, terms, privacy, and the spec's `IncentiveBanner`.
+  `test/copy/viewer_copy_test.dart` caps the helper lines.
 - **No "админ" in viewer-facing copy (owner, 2026-10-14).** Say what happens ('Таны дансны мэдээллийг шалгасны
   дараа …'), not who does it; in policy text use 'эрх бүхий ажилтан'. `test/copy/viewer_copy_test.dart` scans
   `lib/` string literals and fails on the word (comments are fine).
